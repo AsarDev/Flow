@@ -25,8 +25,8 @@ class ContentSettingsViewModel
     ) : SettingsViewModel() {
         /** The signed-in account's feeds, when this build offers them; the source rows show only then. */
         val accountFeeds: AccountFeeds? = accountFeeds.orElse(null)
-        val homeSource = preferences.homeSource.asState(HomeSource.FLOW)
-        val musicHomeSource = preferences.musicHomeSource.asState(HomeSource.FLOW)
+        val homeSource = preferences.homeSource.asState(HomeSource.ACCOUNT)
+        val musicHomeSource = preferences.musicHomeSource.asState(HomeSource.ACCOUNT)
 
         fun setHomeSource(value: HomeSource) = write { preferences.setHomeSource(value) }
 

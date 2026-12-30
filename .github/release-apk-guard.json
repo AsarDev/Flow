@@ -1,5 +1,10 @@
 {
   "gsonTargets": [
+    "Lcom/google/gson/JsonArray;",
+    "Lcom/liskovsoft/googlecommon/common/models/gen/AuthErrorResponse;",
+    "Lcom/liskovsoft/googlecommon/common/models/gen/ErrorResponse;",
+    "Lcom/liskovsoft/youtubeapi/app/nsigsolver/runtime/SolverMemo$CheckOutput;",
+    "Lcom/liskovsoft/youtubeapi/comments/gen/CommentRenderer;",
     "Lio/github/aedev/flow/data/local/BackupData;",
     "Lio/github/aedev/flow/data/local/FreeTubeHistoryExportEntry;",
     "Lio/github/aedev/flow/data/local/YouTubeArchiveHistoryEntry;",
@@ -11,6 +16,13 @@
     "[Lio/github/aedev/flow/data/lyrics/LrcLibLyricsProvider$SearchResult;"
   ],
   "typeTokens": [
+    "Lcom/liskovsoft/googlecommon/common/js/JSInterpret$interpretExpression$listType$1;",
+    "Lcom/liskovsoft/sharedutils/helpers/Helpers$1;",
+    "Lcom/liskovsoft/youtubeapi/app/nsigsolver/runtime/JsonDataKt$solverOutputType$1;",
+    "Lcom/liskovsoft/youtubeapi/app/playerdata/NSigExtractor$extractNFunctionName1$listType$1;",
+    "Lcom/liskovsoft/youtubeapi/channelgroups/importing/grayjay/GrayJayService$parseGroups$listType$1;",
+    "Lcom/liskovsoft/youtubeapi/channelgroups/importing/newpipe/NewPipeService$parseGroups$myType$1;",
+    "Lcom/liskovsoft/youtubeapi/innertube/initialresponse/InitialResponseService$getPlayerResult$1$playerResultType$1;",
     "Lio/github/aedev/flow/data/local/LocalDataManager$addSubscription$2$current$1;",
     "Lio/github/aedev/flow/data/local/LocalDataManager$addToWatchHistory$2$current$1;",
     "Lio/github/aedev/flow/data/local/LocalDataManager$addVideoToPlaylist$2$current$1;",
@@ -1282,7 +1294,6 @@
     "Lorg/schabi/",
     "Lorg/mozilla/javascript/",
     "Lorg/jsoup/",
-    "Lcom/grack/nanojson/",
     "Lkotlin/reflect/jvm/internal/",
     "Lcom/google/re2j/",
     "Landroidx/constraintlayout/"

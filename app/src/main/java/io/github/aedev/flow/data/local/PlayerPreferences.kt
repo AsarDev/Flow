@@ -2504,7 +2504,7 @@ class PlayerPreferences(
 
     private fun homeSourceOf(key: Preferences.Key<String>): Flow<HomeSource> =
         context.playerPreferencesDataStore.data
-            .map { preferences -> HomeSource.entries.firstOrNull { it.name == preferences[key] } ?: HomeSource.FLOW }
+            .map { preferences -> HomeSource.entries.firstOrNull { it.name == preferences[key] } ?: HomeSource.ACCOUNT }
             .distinctUntilChanged()
 
     suspend fun setHomeSource(source: HomeSource) {

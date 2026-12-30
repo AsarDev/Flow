@@ -57,7 +57,7 @@ internal class HomeAccountFeed(
     val isOffered: Boolean get() = feeds != null
 
     /** Whether Home should load the account feed; false at once in builds without one. */
-    suspend fun isChosen(): Boolean = feeds != null && source.first() == HomeSource.ACCOUNT
+    suspend fun isChosen(): Boolean = feeds != null && source.first() == HomeSource.ACCOUNT && feeds.currentAccountKey() != null
 
     /** Fires [onChange] when the viewer changes the source or the account changes, never for the first values. */
     fun watchChoice(onChange: () -> Unit) {
