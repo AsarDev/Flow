@@ -22,8 +22,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 internal object TizenStreamResolver {
     private const val TAG = "TizenStreams"
-    private const val PLAYER_TIMEOUT_MS = 8_000L
-    private const val LOCAL_PLAYER_WAIT_MS = 4_000L
+    private const val PLAYER_TIMEOUT_MS = 5_000L
+    private const val LOCAL_PLAYER_WAIT_MS = 1_500L
     private const val LABEL = "TV_TIZEN"
     private const val SIGNED_LABEL = "TV_TIZEN signed"
 
