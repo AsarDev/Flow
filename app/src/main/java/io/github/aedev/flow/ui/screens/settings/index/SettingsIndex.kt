@@ -7,7 +7,6 @@ import io.github.aedev.flow.ui.screens.equalizer.EqualizerIndex
 internal object SettingsIndex {
     val all: List<SettingEntry> by lazy {
         HomeIndex.all +
-            TasteIndex.all +
             DestinationIndex.all +
             AppearanceIndex.all +
             ThemeIndex.all +
@@ -24,20 +23,15 @@ internal object SettingsIndex {
             ContentIndex.all +
             MusicHomeIndex.all +
             LibrarySectionsIndex.all +
-            TopicsIndex.all +
             IntegrationsIndex.all +
             ScrobblingIndex.all +
             DiscordPresenceIndex.all +
-            ProfilesIndex.all +
             BackupIndex.all +
             DownloadsIndex.all +
             LocalMediaIndex.all +
             ChannelAutoDownloadIndex.all +
             NotificationsIndex.all +
-            NetworkIndex.all +
             HistoryIndex.all +
-            WellbeingIndex.all +
-            SecurityIndex.all +
             WidgetsIndex.all +
             DiagnosticsIndex.all +
             AboutIndex.all

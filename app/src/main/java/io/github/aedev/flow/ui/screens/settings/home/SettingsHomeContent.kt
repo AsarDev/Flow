@@ -48,15 +48,6 @@ internal fun SettingsListScope.homeContent(
     state: SettingsHomeState,
     actions: SettingsHomeActions,
 ) {
-    item(HomeIndex.persona.key) {
-        PersonaEntryCard(
-            persona = state.persona,
-            selected = state.selected == SettingsDestination.TASTE,
-            onOpen = { actions.onOpen(SettingsTarget(SettingsDestination.TASTE)) },
-            modifier = state.selectedFocusModifier(SettingsDestination.TASTE),
-        )
-    }
-
     fun SettingsGroupScope.page(destination: SettingsDestination) =
         nav(
             entry = DestinationIndex.entry(destination),
@@ -67,48 +58,6 @@ internal fun SettingsListScope.homeContent(
             modifier = state.selectedFocusModifier(destination),
         )
 
-    // TV Home has no logo to long-press.
-    val deepFlowHint = R.string.deep_flow_long_press_hint.takeUnless { onTv }
-    group(key = "home.engine", header = R.string.settings_flow_engine_header, footer = deepFlowHint) {
-        row(HomeIndex.deepFlow.key) { shape ->
-            FlowSwitchRow(
-                title = stringResource(HomeIndex.deepFlow.title),
-                supportingText = deepFlowStatus(state.deepFlow) ?: stringResource(R.string.deep_flow_mode_subtitle),
-                checked = state.deepFlow.active,
-                onCheckedChange = actions.onDeepFlowChange,
-                leadingIcon = HomeRowIcons.DeepFlow,
-                shape = shape,
-            )
-        }
-        row(HomeIndex.deepFlowDuration.key) { shape ->
-            FlowNavRow(
-                title = stringResource(HomeIndex.deepFlowDuration.title),
-                supportingText = deepFlowDurationLabel(state.deepFlow.expireHours),
-                onClick = actions.onDurationClick,
-                leadingIcon = HomeRowIcons.DeepFlowDuration,
-                shape = shape,
-            )
-        }
-        switch(
-            HomeIndex.deepFlowHistory,
-            checked = state.deepFlow.saveToHistory,
-            onCheckedChange = actions.onSaveHistoryChange,
-            icon = HomeRowIcons.DeepFlowHistory,
-        )
-        switch(
-            HomeIndex.deepFlowScrobble,
-            checked = state.deepFlow.scrobble,
-            onCheckedChange = actions.onScrobbleChange,
-            icon = HomeRowIcons.DeepFlowScrobble,
-        )
-        switch(
-            HomeIndex.deepFlowOnSearch,
-            checked = state.deepFlow.showOnSearch,
-            onCheckedChange = actions.onShowOnSearchChange,
-            icon = HomeRowIcons.DeepFlowOnSearch,
-        )
-        page(SettingsDestination.TOPICS)
-    }
     group(key = "home.look", header = R.string.settings_group_look) {
         page(SettingsDestination.APPEARANCE)
         page(SettingsDestination.LANGUAGE_REGION)
@@ -121,17 +70,12 @@ internal fun SettingsListScope.homeContent(
         page(SettingsDestination.INTEGRATIONS)
     }
     group(key = "home.data", header = R.string.settings_group_data) {
-        page(SettingsDestination.PROFILES)
         page(SettingsDestination.BACKUP)
-        page(SettingsDestination.SYNC)
         page(SettingsDestination.HISTORY)
         page(SettingsDestination.DOWNLOADS)
     }
     group(key = "home.system", header = R.string.settings_group_system) {
         page(SettingsDestination.NOTIFICATIONS)
-        page(SettingsDestination.NETWORK)
-        page(SettingsDestination.WELLBEING)
-        page(SettingsDestination.SECURITY)
     }
     group(key = "home.about", header = R.string.settings_header_about) {
         page(SettingsDestination.ABOUT)
@@ -146,7 +90,6 @@ internal fun SettingsListScope.homeContent(
                 icon = HomeRowIcons.Updates,
             )
         }
-        nav(HomeIndex.support, onClick = actions.onOpenDonations, icon = HomeRowIcons.Support)
     }
 }
 

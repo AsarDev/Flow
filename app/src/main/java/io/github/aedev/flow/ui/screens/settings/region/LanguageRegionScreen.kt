@@ -103,43 +103,6 @@ internal fun LanguageRegionScreen(
                 icon = Icons.Outlined.Title,
             )
         }
-        group(key = "language_region.translation", header = R.string.settings_translation_header) {
-            nav(
-                LanguageRegionIndex.translateWith,
-                valueText = {
-                    stringResource(
-                        if (translation.server !=
-                            null
-                        ) {
-                            R.string.translate_with_server
-                        } else {
-                            R.string.translate_with_app
-                        },
-                    )
-                },
-                icon = Icons.Outlined.GTranslate,
-                showChevron = false,
-                onClick = { dialog = LanguageRegionDialog.TRANSLATE_WITH },
-            )
-            nav(
-                LanguageRegionIndex.translationServer,
-                valueText = { translation.serverUrl?.let { serverLabel(translation) } },
-                icon = Icons.Outlined.Dns,
-                showChevron = false,
-                onClick = { dialog = LanguageRegionDialog.TRANSLATION_SERVER },
-            )
-            nav(
-                LanguageRegionIndex.translateTo,
-                valueText = {
-                    viewModel.contentLanguages.firstOrNull { it.tag == translation.target }?.nativeName
-                        ?: stringResource(R.string.translate_to_content_language)
-                },
-                icon = Icons.Outlined.Language,
-                enabled = translation.server != null,
-                showChevron = false,
-                onClick = { dialog = LanguageRegionDialog.TRANSLATE_TO },
-            )
-        }
     }
 
     when (dialog) {

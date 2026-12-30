@@ -170,13 +170,6 @@ internal fun AppearanceScreen(
                 showChevron = false,
                 onClick = { showIconDialog = true },
             )
-            nav(
-                AppearanceIndex.interfaceMode,
-                value = interfaceSummary,
-                icon = Icons.Outlined.Tv,
-                showChevron = false,
-                onClick = { showInterfaceDialog = true },
-            )
             switch(
                 AppearanceIndex.skeletonGradient,
                 viewModel.skeletonGradient,
@@ -247,13 +240,6 @@ internal fun AppearanceScreen(
                 )
             }
             switch(AppearanceIndex.appLogo, appLogo, viewModel::setAppLogo)
-            switch(AppearanceIndex.topBarProfile, topBarProfile, viewModel::setTopBarProfile)
-            switch(
-                AppearanceIndex.settingsInProfileMenu,
-                viewModel.settingsInProfileMenu,
-                viewModel::setSettingsInProfileMenu,
-                enabled = topBarProfile,
-            )
             switch(AppearanceIndex.topBarNotifications, viewModel.topBarNotifications, viewModel::setTopBarNotifications)
             switch(AppearanceIndex.topBarHideOnScroll, topBarHideOnScroll, viewModel::setTopBarHideOnScroll)
             toggleGroup(AppearanceIndex.videoCardStyle, cardStyleOptions, videoCardStyle, viewModel::setVideoCardStyle)

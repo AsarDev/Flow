@@ -29,9 +29,4 @@ enum class TopBarAccount {
 fun topBarAccount(
     settings: TopBarAccountSettings,
     crowded: Boolean,
-): TopBarAccount =
-    when {
-        !settings.showProfile -> TopBarAccount.SETTINGS_ONLY
-        settings.settingsInProfileMenu || crowded -> TopBarAccount.PROFILE_WITH_SETTINGS
-        else -> TopBarAccount.PROFILE_AND_SETTINGS
-    }
+): TopBarAccount = TopBarAccount.SETTINGS_ONLY

@@ -74,6 +74,6 @@ internal object HomeIndex {
             destination = home,
         )
 
-    /** The persona card is found through Your taste's own destination entry, not listed twice. */
-    val all = listOf(deepFlow, deepFlowDuration, deepFlowHistory, deepFlowScrobble, deepFlowOnSearch, checkForUpdates, support)
+    /** Only checkForUpdates remains searchable directly on the settings home screen. */
+    val all = listOf(checkForUpdates)
 }

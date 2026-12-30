@@ -52,13 +52,29 @@ internal object DestinationIndex {
             ?.removePrefix(KEY_PREFIX)
             ?.let(SettingsDestination::fromId)
 
-    /** The editor is left out: it opens one theme, so it has no page of its own to find. */
+    private val removedDestinations =
+        setOf(
+            SettingsDestination.HOME,
+            SettingsDestination.CUSTOM_THEME_EDIT,
+            SettingsDestination.PROFILE_EDIT,
+            SettingsDestination.TASTE,
+            SettingsDestination.INTERESTS,
+            SettingsDestination.HIDDEN_CONTENT,
+            SettingsDestination.FAVOURITE_ARTISTS,
+            SettingsDestination.DISCOVER_CHANNELS,
+            SettingsDestination.TOPICS,
+            SettingsDestination.PROFILES,
+            SettingsDestination.SYNC,
+            SettingsDestination.NETWORK,
+            SettingsDestination.WELLBEING,
+            SettingsDestination.SECURITY,
+        )
+
+    /** Removed pages and editors are excluded from settings search. */
     val all: List<SettingEntry> =
         SettingsDestination.entries
-            .filter {
-                it != SettingsDestination.HOME && it != SettingsDestination.CUSTOM_THEME_EDIT &&
-                    it != SettingsDestination.PROFILE_EDIT
-            }.map(::entry)
+            .filterNot { it in removedDestinations }
+            .map(::entry)
 
     private fun summaryOf(destination: SettingsDestination): Int? =
         when (destination) {
