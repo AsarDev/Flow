@@ -32,6 +32,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.DEFAULT_MUSIC_LOUDNESS_NORMALIZATION
 import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
+import io.github.aedev.flow.player.audio.MusicVolumeBoost
 import io.github.aedev.flow.ui.components.equalizer.EqQuickPanel
 import io.github.aedev.flow.ui.components.equalizer.PanelRow
 import io.github.aedev.flow.ui.components.layout.navigation.LocalMediaNavigator
@@ -49,7 +50,8 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val TEMPO_ROWS = 4
-private const val OUTPUT_ROWS = 2
+private const val OUTPUT_ROWS = 3
+private val BOOST_LEVELS = listOf(100, 150, 200, 250, 300)
 private const val PITCH_STEPS = 23
 private val SliderRowPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
 
@@ -77,6 +79,7 @@ private enum class AudioVibePreset(
 fun AudioSettingsSheet(onDismiss: () -> Unit) {
     val speed by EnhancedMusicPlayerManager.playbackSpeed.collectAsState()
     val pitch by EnhancedMusicPlayerManager.playbackPitch.collectAsState()
+    val boostPercent by MusicVolumeBoost.percent.collectAsState()
     val navigator = LocalMediaNavigator.current
     val context = LocalContext.current
     val preferences = remember { PlayerPreferences(context) }
@@ -173,13 +176,41 @@ fun AudioSettingsSheet(onDismiss: () -> Unit) {
             }
 
             FlowRowGroup(modifier = Modifier.padding(top = 16.dp)) {
+                PanelRow(shape = flowRowGroupShape(0, OUTPUT_ROWS)) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(SliderRowPadding)) {
+                        Text(
+                            text = stringResource(R.string.music_volume_boost_header),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            BOOST_LEVELS.forEach { level ->
+                                val label =
+                                    if (level == 100) {
+                                        stringResource(R.string.music_volume_boost_off)
+                                    } else {
+                                        stringResource(R.string.music_volume_boost_percent, level)
+                                    }
+                                FilterChip(
+                                    selected = boostPercent == level,
+                                    onClick = { MusicVolumeBoost.setPercent(level) },
+                                    label = { Text(label) },
+                                )
+                            }
+                        }
+                    }
+                }
                 FlowSwitchRow(
                     title = stringResource(R.string.music_normalize_volume_title),
                     supportingText = stringResource(R.string.music_normalize_volume_desc),
                     checked = normalizationEnabled,
                     onCheckedChange = { enabled -> scope.launch { preferences.setMusicLoudnessNormalizationEnabled(enabled) } },
                     leadingIcon = Icons.Filled.GraphicEq,
-                    shape = flowRowGroupShape(0, OUTPUT_ROWS),
+                    shape = flowRowGroupShape(1, OUTPUT_ROWS),
                 )
                 FlowSwitchRow(
                     title = stringResource(R.string.music_audio_offload_title),
@@ -187,7 +218,7 @@ fun AudioSettingsSheet(onDismiss: () -> Unit) {
                     checked = offloadEnabled,
                     onCheckedChange = { enabled -> scope.launch { preferences.setMusicAudioOffloadEnabled(enabled) } },
                     leadingIcon = Icons.Filled.BatterySaver,
-                    shape = flowRowGroupShape(1, OUTPUT_ROWS),
+                    shape = flowRowGroupShape(2, OUTPUT_ROWS),
                 )
             }
         }

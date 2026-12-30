@@ -6230,6 +6230,9 @@
     <string name="music_preset_super_slowed">Super slowed</string>
     <string name="music_preset_nightcore">Nightcore</string>
     <string name="music_preset_fast_beat">Fast beat</string>
+    <string name="music_volume_boost_header">Volume boost</string>
+    <string name="music_volume_boost_off">Off</string>
+    <string name="music_volume_boost_percent">%1$d%%</string>
     <string name="auth_login_failed">Sign-in didn\'t finish. Try again.</string>
     <string name="auth_login_not_supported">This account can\'t be used here.</string>
     <string name="auth_sync_header">Sync with YouTube</string>
