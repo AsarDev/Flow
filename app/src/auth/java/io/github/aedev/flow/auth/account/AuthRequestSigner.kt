@@ -71,7 +71,7 @@ class AuthRequestSigner
                 if (bearer != null) {
                     return RequestCredentials(
                         headers = mapOf("Authorization" to "Bearer $bearer"),
-                        visitorData = null,
+                        visitorData = "",
                         token = TV_OAUTH_TOKEN_MARKER,
                     )
                 }
