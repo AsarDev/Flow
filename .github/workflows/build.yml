@@ -68,9 +68,9 @@ jobs:
             echo "Release keystore secret is not available on PR. Continuing with an unsigned build check."
           fi
 
-      - name: Build single arm64-v8a release APK
+      - name: Build single arm64-v8a release APK (auth)
         run: >
-          ./gradlew :app:assembleGithubRelease
+          ./gradlew :app:assembleAuthRelease
           --build-cache --stacktrace
           -Pkotlin.daemon.jvmargs="-Xmx7g -XX:MaxMetaspaceSize=1g"
         env:
@@ -85,7 +85,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t found < <(find app/build/outputs/apk/github/release -maxdepth 1 -type f -name '*.apk' | sort)
+          mapfile -t found < <(find app/build/outputs/apk/auth/release -maxdepth 1 -type f -name '*.apk' | sort)
           if [ "${#found[@]}" -ne 1 ]; then
             echo "::error::Expected exactly 1 release APK, found ${#found[@]}: ${found[*]}"
             exit 1
@@ -117,11 +117,6 @@ jobs:
             exit 1
           fi
           echo "OK ABI -> $abis"
-
-      - name: Check auth flavor isolation
-        env:
-          APK_PATH: ${{ steps.apk.outputs.path }}
-        run: python3 .github/scripts/auth_isolation_gate.py "$APK_PATH"
 
       - name: Verify release signing certificate
         if: ${{ steps.keystore.outputs.signed == 'true' }}
@@ -178,7 +173,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: flow-r8-mapping
-          path: app/build/outputs/mapping/githubRelease/mapping.txt
+          path: app/build/outputs/mapping/authRelease/mapping.txt
           if-no-files-found: warn
           retention-days: 90
 

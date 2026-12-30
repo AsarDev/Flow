@@ -71,6 +71,6 @@ internal class TapPrefetch(
 
     companion object {
         private const val TAG = "PlaybackPrefetcher"
-        const val MAX_AGE_MS = 10_000L
+        const val MAX_AGE_MS = 30_000L
     }
 }

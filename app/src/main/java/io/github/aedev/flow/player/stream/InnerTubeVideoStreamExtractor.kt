@@ -36,12 +36,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 object InnerTubeVideoStreamExtractor {
     private const val TAG = "InnerTubeVideoExtractor"
-    private const val PER_CLIENT_TIMEOUT_MS = 6000L
-    private const val WEB_PLAYER_TIMEOUT_MS = 10000L
+    private const val PER_CLIENT_TIMEOUT_MS = 4000L
+    private const val WEB_PLAYER_TIMEOUT_MS = 8000L
 
     // A cold player script is a 3 MB download. Past this the web request goes without a signature
     // timestamp and the download keeps running for the next extraction.
-    private const val SIGNATURE_TIMESTAMP_WAIT_MS = 4000L
+    private const val SIGNATURE_TIMESTAMP_WAIT_MS = 1500L
 
     // How long a confirmed winner will wait for the streaming pot before shipping its
     // URLs pot-less. The mint starts alongside the ladder, so a warm session is ready well before
@@ -49,7 +49,7 @@ object InnerTubeVideoStreamExtractor {
     // low-trust re-attest loop) so first frame is never held open by BotGuard. A pot-less ship is
     // the pre-fix behavior: the URLs still start instantly, and if GVS cuts them ~60s in the
     // existing 403 -> reload path re-extracts with the (by then cached) token and recovers.
-    private const val STREAM_POT_ATTACH_GRACE_MS = 2500L
+    private const val STREAM_POT_ATTACH_GRACE_MS = 500L
     private val POT_PARAM_REGEX = Regex("""[?&]pot=""")
 
     @Volatile

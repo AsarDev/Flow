@@ -13,6 +13,7 @@ import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.data.local.SharedLinkAction
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.player.GlobalPlayerState
+import io.github.aedev.flow.player.stream.PlaybackPrefetcher
 import io.github.aedev.flow.ui.components.shared.quickactions.QuickActionsViewModel
 import io.github.aedev.flow.ui.components.shared.quickactions.VideoQuickActionsBottomSheet
 import io.github.aedev.flow.ui.components.shared.quickactions.sharedQuickActionsViewModel
@@ -65,6 +66,7 @@ internal fun HandleIncomingVideo(
         SharedLinkSheet(
             videoId = id,
             onPlayNow = {
+                PlaybackPrefetcher.prefetch(id)
                 scope.launch {
                     navController.awaitGraph()
                     navController.leaveShortsForPlayer(shortsExitRoute())
