@@ -6224,6 +6224,12 @@
     <string name="auth_tv_oauth_use_web_login">Use Google page login (full sync)</string>
     <string name="auth_tv_oauth_connected_title">YouTube TV connected</string>
     <string name="auth_tv_oauth_connected_summary">Tap to update code or switch to full sync</string>
+    <string name="music_audio_presets_header">Audio vibes</string>
+    <string name="music_preset_normal">Normal</string>
+    <string name="music_preset_slowed">Slowed</string>
+    <string name="music_preset_super_slowed">Super slowed</string>
+    <string name="music_preset_nightcore">Nightcore</string>
+    <string name="music_preset_fast_beat">Fast beat</string>
     <string name="auth_login_failed">Sign-in didn\'t finish. Try again.</string>
     <string name="auth_login_not_supported">This account can\'t be used here.</string>
     <string name="auth_sync_header">Sync with YouTube</string>

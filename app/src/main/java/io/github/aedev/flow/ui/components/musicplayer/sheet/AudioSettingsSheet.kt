@@ -1,6 +1,9 @@
 package io.github.aedev.flow.ui.components.musicplayer.sheet
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,6 +14,7 @@ import androidx.compose.material.icons.filled.BatterySaver
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
@@ -41,15 +45,34 @@ import io.github.aedev.flow.ui.components.shared.MediaPlaybackSpeedPicker
 import io.github.aedev.flow.ui.components.shared.flowRowGroupShape
 import io.github.aedev.flow.ui.components.shared.rememberFlowSheetState
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private const val TEMPO_ROWS = 3
+private const val TEMPO_ROWS = 4
 private const val OUTPUT_ROWS = 2
 private const val PITCH_STEPS = 23
 private val SliderRowPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
 
+private enum class AudioVibePreset(
+    val labelRes: Int,
+    val speed: Float,
+    val pitchSemitones: Float,
+) {
+    NORMAL(R.string.music_preset_normal, 1.0f, 0f),
+    SLOWED(R.string.music_preset_slowed, 0.85f, -2f),
+    SUPER_SLOWED(R.string.music_preset_super_slowed, 0.72f, -4f),
+    NIGHTCORE(R.string.music_preset_nightcore, 1.25f, 3f),
+    FAST_BEAT(R.string.music_preset_fast_beat, 1.10f, 1f),
+    ;
+
+    fun matches(
+        currentSpeed: Float,
+        currentPitch: Float,
+    ): Boolean = abs(currentSpeed - speed) < 0.02f && abs(currentPitch - pitchSemitones) < 0.25f
+}
+
 /** The music player's audio settings: the equalizer panel, tempo and pitch, loudness normalisation and offload. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AudioSettingsSheet(onDismiss: () -> Unit) {
     val speed by EnhancedMusicPlayerManager.playbackSpeed.collectAsState()
@@ -89,6 +112,31 @@ fun AudioSettingsSheet(onDismiss: () -> Unit) {
             FlowSectionHeader(stringResource(R.string.label_tempo_pitch))
             FlowRowGroup {
                 PanelRow(shape = flowRowGroupShape(0, TEMPO_ROWS)) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(SliderRowPadding)) {
+                        Text(
+                            text = stringResource(R.string.music_audio_presets_header),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            AudioVibePreset.entries.forEach { preset ->
+                                FilterChip(
+                                    selected = preset.matches(speed, pitch),
+                                    onClick = {
+                                        EnhancedMusicPlayerManager.setPlaybackSpeed(preset.speed)
+                                        EnhancedMusicPlayerManager.setPlaybackPitch(preset.pitchSemitones)
+                                    },
+                                    label = { Text(stringResource(preset.labelRes)) },
+                                )
+                            }
+                        }
+                    }
+                }
+                PanelRow(shape = flowRowGroupShape(1, TEMPO_ROWS)) {
                     MediaPlaybackSpeedPicker(
                         currentSpeed = speed,
                         sliderEnabled = true,
@@ -98,7 +146,7 @@ fun AudioSettingsSheet(onDismiss: () -> Unit) {
                         onSliderSelectionFinished = { EnhancedMusicPlayerManager.setPlaybackSpeed(it) },
                     )
                 }
-                PanelRow(shape = flowRowGroupShape(1, TEMPO_ROWS)) {
+                PanelRow(shape = flowRowGroupShape(2, TEMPO_ROWS)) {
                     SliderRow(
                         label = stringResource(R.string.template_pitch, pitch.roundToInt()),
                         value = pitch,
@@ -120,7 +168,7 @@ fun AudioSettingsSheet(onDismiss: () -> Unit) {
                     },
                     leadingIcon = Icons.Filled.Refresh,
                     showChevron = false,
-                    shape = flowRowGroupShape(2, TEMPO_ROWS),
+                    shape = flowRowGroupShape(3, TEMPO_ROWS),
                 )
             }
 
