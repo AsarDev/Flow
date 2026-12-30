@@ -57,7 +57,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.aedev.flow"
+        applicationId = "com.asardev.flow.app"
         minSdk = 26
         targetSdk = 36
         versionCode = 20
@@ -74,9 +74,9 @@ android {
             useSupportLibrary = true
         }
 
-        // Support all architectures for maximum device compatibility
+        // Build only for arm64-v8a
         ndk {
-            abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
+            abiFilters.add("arm64-v8a")
         }
     }
 
@@ -89,10 +89,7 @@ android {
 
     splits {
         abi {
-            isEnable = true
-            reset()
-            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
-            isUniversalApk = true
+            isEnable = false
         }
     }
 
@@ -141,7 +138,7 @@ android {
             keyAlias = (project.findProperty("keyAlias") as? String)
                 ?: localProperties.getProperty("keyAlias")
                 ?: System.getenv("KEY_ALIAS")
-                ?: ""
+                ?: "asardevflow"
             keyPassword = (project.findProperty("keyPassword") as? String)
                 ?: localProperties.getProperty("keyPassword")
                 ?: System.getenv("KEY_PASSWORD")
