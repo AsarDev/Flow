@@ -12,6 +12,11 @@
             android:theme="@style/Theme.Flow" />
 
         <activity
+            android:name="io.github.aedev.flow.auth.oauth.TvOAuthLoginActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Flow" />
+
+        <activity
             android:name="io.github.aedev.flow.auth.ui.YouTubeAccountActivity"
             android:exported="false"
             android:theme="@style/Theme.Flow" />

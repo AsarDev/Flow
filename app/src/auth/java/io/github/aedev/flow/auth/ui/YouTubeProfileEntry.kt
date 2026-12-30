@@ -13,7 +13,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.auth.account.YouTubeAccounts
-import io.github.aedev.flow.auth.login.GoogleLoginActivity
+import io.github.aedev.flow.auth.oauth.TvOAuthLoginActivity
+import io.github.aedev.flow.auth.oauth.TvOAuthTokenStore
 import io.github.aedev.flow.auth.session.SessionState
 import io.github.aedev.flow.ui.components.profiles.ProfileSheetEntry
 import io.github.aedev.flow.ui.components.shared.FlowNavRow
@@ -24,21 +25,32 @@ class YouTubeProfileEntry
     @Inject
     constructor(
         private val accounts: YouTubeAccounts,
+        private val tvOAuthTokenStore: TvOAuthTokenStore,
     ) : ProfileSheetEntry {
         @Composable
         override fun Row(
             shape: Shape,
             closeSheet: () -> Unit,
         ) {
-            LaunchedEffect(Unit) { accounts.awaitRestored() }
+            LaunchedEffect(Unit) {
+                accounts.awaitRestored()
+                tvOAuthTokenStore.current()
+            }
             val context = LocalContext.current
             val state by accounts.state.collectAsStateWithLifecycle()
+            val tvToken by tvOAuthTokenStore.token.collectAsStateWithLifecycle()
             val signedIn = state as? SessionState.Active
             FlowNavRow(
-                title = signedIn?.session?.display?.name ?: stringResource(R.string.auth_sign_in_title),
+                title =
+                    signedIn?.session?.display?.name
+                        ?: if (tvToken != null) {
+                            stringResource(R.string.auth_tv_oauth_connected_title)
+                        } else {
+                            stringResource(R.string.auth_sign_in_title)
+                        },
                 supportingText =
-                    when (state) {
-                        is SessionState.Active -> {
+                    when {
+                        state is SessionState.Active -> {
                             signedIn?.session?.display?.handle?.let {
                                 stringResource(
                                     R.string.auth_account_handle,
@@ -47,11 +59,15 @@ class YouTubeProfileEntry
                             }
                         }
 
-                        is SessionState.Expired -> {
+                        state is SessionState.Expired -> {
                             stringResource(R.string.auth_account_signed_out_by_youtube)
                         }
 
-                        SessionState.SignedOut -> {
+                        tvToken != null -> {
+                            stringResource(R.string.auth_tv_oauth_connected_summary)
+                        }
+
+                        else -> {
                             stringResource(R.string.auth_sign_in_summary)
                         }
                     },
@@ -64,10 +80,8 @@ class YouTubeProfileEntry
                 onClick = {
                     closeSheet()
                     val target =
-                        if (state ==
-                            SessionState.SignedOut
-                        ) {
-                            GoogleLoginActivity::class.java
+                        if (state == SessionState.SignedOut) {
+                            TvOAuthLoginActivity::class.java
                         } else {
                             YouTubeAccountActivity::class.java
                         }
