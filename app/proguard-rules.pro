@@ -78,3 +78,6 @@
 -dontwarn retrofit2.**
 -dontwarn com.jayway.jsonpath.**
 -dontwarn io.reactivex.rxjava3.**
+-dontwarn com.sun.jna.**
+-dontwarn javax.naming.**
+-dontwarn lombok.Generated
