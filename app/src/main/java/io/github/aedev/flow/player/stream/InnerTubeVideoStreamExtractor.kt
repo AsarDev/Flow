@@ -274,6 +274,18 @@ object InnerTubeVideoStreamExtractor {
             }
         }
 
+        // 0b) Signed-in fast path (NewTube/SmartTube style): when an account or TV OAuth token is
+        // connected and the user left client selection on Automatic, ask TV_TIZEN first so playback
+        // starts immediately with authenticated URLs instead of hitting anonymous bot walls first.
+        if (!tvAsked && preferred == null && !audioOnly && YouTube.hasAccount()) {
+            tvAsked = true
+            TizenStreamResolver.resolve(videoId, failureReasons, liveDetected)?.let {
+                Log.w(TAG, "Extraction OK for $videoId via TV_TIZEN (mode=DIRECT/signed-in-fast)")
+                PlayerDiagnostics.logWarning(TAG, "extract OK $videoId via TV_TIZEN mode=DIRECT/signed-in-fast")
+                return it
+            }
+        }
+
         // 1) Fast path: token-free clients with direct URLs. Skipped while GVS is enforcing
         // attestation on them — without that memory the ladder walks into the same refusal on
         // every single video, which is what "every video stops at a minute" looks like.

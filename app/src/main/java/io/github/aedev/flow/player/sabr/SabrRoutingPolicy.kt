@@ -22,7 +22,7 @@ object SabrRoutingPolicy {
      * upgrade mints a token and may download the player script, which on a cold start can run
      * past the whole load budget and fail a video that was already playable.
      */
-    const val UPGRADE_BUDGET_MS = 3_000L
+    const val UPGRADE_BUDGET_MS = 1_200L
 
     /** True when the best direct video height is low enough to justify attempting a SABR upgrade. */
     fun shouldAttemptSabrUpgrade(directMaxHeight: Int): Boolean = directMaxHeight < QUALITY_UPGRADE_FLOOR
