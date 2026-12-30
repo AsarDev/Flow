@@ -57,6 +57,7 @@ internal fun ShortsPagerPlaybackEffects(
     isWifi: Boolean,
     playerPreferences: PlayerPreferences,
     viewModel: ShortsViewModel,
+    isScrolling: () -> Boolean = { false },
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -80,12 +81,15 @@ internal fun ShortsPagerPlaybackEffects(
 
         playerPool.activatePlayer(playPage, current.id)
         var prepared = prepareReel(playerPool, viewModel, playPage, current, height, preferredLang, shouldPlay = true)
-        viewModel.loadShortDetails(current.id)
         launch {
             delay(SHOWN_DWELL_MS)
             viewModel.onReelShown(current.id)
         }
 
+        // Wait for the swipe snap animation to finish before releasing off-screen players and
+        // fetching details, so main-thread cleanup never drops frames during the scroll itself.
+        snapshotFlow { isScrolling() }.first { !it }
+        viewModel.loadShortDetails(current.id)
         playerPool.releaseUnusedPlayers(playPage)
         preparedShortId.value = current.id
 

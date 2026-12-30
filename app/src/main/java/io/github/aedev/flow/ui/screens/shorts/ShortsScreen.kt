@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.LinearProgressIndicator
@@ -184,6 +185,7 @@ fun ShortsScreen(
                     isWifi = isWifi,
                     playerPreferences = playerPreferences,
                     viewModel = viewModel,
+                    isScrolling = { pagerState.isScrollInProgress },
                 )
 
                 VerticalPager(
@@ -196,6 +198,7 @@ fun ShortsScreen(
                             playerPreferences = playerPreferences,
                             onHoldChange = { keyHoldActive = it },
                         ),
+                    flingBehavior = PagerDefaults.flingBehavior(state = pagerState, snapPositionalThreshold = 0.28f),
                     beyondViewportPageCount = 1,
                     key = { uiState.shorts[it].id },
                 ) { page ->
