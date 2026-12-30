@@ -382,6 +382,10 @@ dependencies {
     // Networking
     implementation(libs.okhttp)
 
+    // NewTube / SmartTube YouTube media engine (git submodules: MediaServiceCore + SharedModules)
+    implementation(project(":mediaserviceinterfaces"))
+    implementation(project(":youtubeapi"))
+
     // The player script's signature and n functions, run without a WebView or JS engine
     implementation(libs.quackjs)
 

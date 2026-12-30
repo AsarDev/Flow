@@ -274,6 +274,13 @@ object InnerTubeVideoStreamExtractor {
             }
         }
 
+        // 0b) NewTube / SmartTube media engine (MediaServiceCore + SharedModules git submodules).
+        // Handles normal, kids, live, age-restricted, and multi-audio videos with upstream fixes
+        // pulled via `git submodule update --remote`. Falls back seamlessly to Flow's ladder below.
+        if (preferred == null && !audioOnly) {
+            NewTubeStreamBridge.resolve(videoId, failureReasons)?.let { return it }
+        }
+
         // 1) Fast path: token-free clients with direct URLs. Skipped while GVS is enforcing
         // attestation on them — without that memory the ladder walks into the same refusal on
         // every single video, which is what "every video stops at a minute" looks like.

@@ -68,3 +68,13 @@
 
 ## DedupingAnalyticsCollector proxies this interface, so it must stay a real interface (#2591)
 -keep interface androidx.media3.exoplayer.analytics.AnalyticsCollector
+
+## NewTube / SmartTube MediaServiceCore + SharedModules + J2V8
+-keep class com.liskovsoft.** { *; }
+-keep interface com.liskovsoft.** { *; }
+-keep class com.eclipsesource.v8.** { *; }
+-dontwarn com.liskovsoft.**
+-dontwarn org.chromium.net.**
+-dontwarn retrofit2.**
+-dontwarn com.jayway.jsonpath.**
+-dontwarn io.reactivex.rxjava3.**
