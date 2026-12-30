@@ -129,7 +129,7 @@ fun FlowApp(
     val subscriptionRefreshOnStartup by preferences.subscriptionRefreshOnStartup.collectAsState(initial = false)
     val bottomNavHideOnScroll by preferences.bottomNavHideOnScroll.collectAsState(initial = true)
     val bottomNavLook by preferences.bottomNavLook.collectAsState(initial = NavBarLook())
-    val barBlur by preferences.barBlur.collectAsState(initial = false)
+    val barBlur by preferences.barBlur.collectAsState(initial = true)
     val searchShowsNavBar by preferences.searchShowsNavBar.collectAsState(initial = false)
     val hideTopSearchWithTab by preferences.hideTopSearchWithTab.collectAsState(initial = false)
     val innerPagesShowNavBar by preferences.innerPagesShowNavBar.collectAsState(initial = false)

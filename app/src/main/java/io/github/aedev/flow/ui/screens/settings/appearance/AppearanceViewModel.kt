@@ -119,7 +119,7 @@ class AppearanceViewModel
 
         val skeletonGradient = localDataManager.skeletonGradient.asState(false)
         val loadingAnimation = localDataManager.loadingAnimation.asState(LoadingAnimation.PULSE)
-        val barBlur = preferences.barBlur.asState(false)
+        val barBlur = preferences.barBlur.asState(true)
         val marqueeEnabled = localDataManager.marqueeEnabled.asState(true)
         val classicLoadingIndicator = localDataManager.classicLoadingIndicator.asState(false)
         val haptics = preferences.hapticsEnabled.asState(true)

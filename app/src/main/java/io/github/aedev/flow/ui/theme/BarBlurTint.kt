@@ -10,5 +10,5 @@ val ColorScheme.topBarBlurTint: Color
 /** Laid over the blurred page behind a bottom bar whose solid colour is [container]. YouTube's frosted bar uses 81 %. */
 fun bottomBarBlurTint(container: Color): Color = container.copy(alpha = BOTTOM_BAR_TINT_ALPHA)
 
-private const val TOP_BAR_TINT_ALPHA = 0.75f
-private const val BOTTOM_BAR_TINT_ALPHA = 0.81f
+private const val TOP_BAR_TINT_ALPHA = 0.58f
+private const val BOTTOM_BAR_TINT_ALPHA = 0.62f
