@@ -316,22 +316,22 @@ object InnerTubeVideoStreamExtractor {
             }
         }
 
+        // 1b) Kids and label videos are UNPLAYABLE on app clients (step 1 just refused them).
+        // Ask TV_TIZEN right away instead of burning 6-8 seconds on Web/MWEB SABR + BotGuard first.
+        if (fastClients.isNotEmpty() && !liveDetected[0] && !tvAsked) {
+            tvAsked = true
+            TizenStreamResolver.resolve(videoId, failureReasons, liveDetected)?.let {
+                Log.w(TAG, "Extraction OK for $videoId via TV_TIZEN (mode=DIRECT/app-refused-fast)")
+                PlayerDiagnostics.logWarning(TAG, "extract OK $videoId via TV_TIZEN mode=DIRECT/app-refused-fast")
+                return it
+            }
+        }
+
         // 2) Durable path: web client + BotGuard PoToken + SABR. Ranked above every remaining
         // direct client because it is the only other path whose token Flow can actually mint —
         // the clients below it are all served unattested and can be cut off mid-playback.
         trySabrClients(videoId, failureReasons, order = sabrClientOrder(choice), exclude = asked, spareSession = spareSession)?.let {
             return sabrOutcome(videoId, it, liveDetected, failureReasons)
-        }
-
-        // 2b) Label and kids videos are UNPLAYABLE on the app clients, so once the web clients
-        // fail this is their only source (#1292). The gated clients below stop at a minute and
-        // swap to it mid-playback anyway. Skipped when step 1 already asked it.
-        if (fastClients.isNotEmpty() && !liveDetected[0] && !tvAsked) {
-            TizenStreamResolver.resolve(videoId, failureReasons)?.let {
-                Log.w(TAG, "Extraction OK for $videoId via TV_TIZEN (mode=DIRECT/web-fallback)")
-                PlayerDiagnostics.logWarning(TAG, "extract OK $videoId via TV_TIZEN mode=DIRECT/web-fallback")
-                return it
-            }
         }
 
         // 3) Gated direct clients. Playable, but GVS stops serving them ~60s in, so they rank

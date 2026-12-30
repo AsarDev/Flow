@@ -120,6 +120,7 @@ internal fun SettingsHomeScreen(
                         deepFlow = deepFlow,
                         updateCheckingLabel = checkingLabel.takeIf { updateCheck == UpdateCheckState.Checking },
                         selectedRowFocus = selectedRowFocus,
+                        profileEntry = viewModel.profileEntry,
                     ),
                 actions =
                     SettingsHomeActions(

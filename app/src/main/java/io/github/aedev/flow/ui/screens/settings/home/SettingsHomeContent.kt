@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.aedev.flow.BuildConfig
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.recommendation.FlowPersona
+import io.github.aedev.flow.ui.components.profiles.ProfileSheetEntry
 import io.github.aedev.flow.ui.components.settings.SettingsDestination
 import io.github.aedev.flow.ui.components.settings.SettingsGroupScope
 import io.github.aedev.flow.ui.components.settings.SettingsListScope
@@ -30,6 +31,7 @@ internal data class SettingsHomeState(
     val updateCheckingLabel: String?,
     /** Attached to the [selected] page's row, so a host can return focus to it. */
     val selectedRowFocus: FocusRequester? = null,
+    val profileEntry: ProfileSheetEntry? = null,
 )
 
 internal class SettingsHomeActions(
@@ -48,6 +50,14 @@ internal fun SettingsListScope.homeContent(
     state: SettingsHomeState,
     actions: SettingsHomeActions,
 ) {
+    state.profileEntry?.let { entry ->
+        group(key = "home.account") {
+            row("home.youtube_account") { shape ->
+                entry.Row(shape = shape, closeSheet = {})
+            }
+        }
+    }
+
     fun SettingsGroupScope.page(destination: SettingsDestination) =
         nav(
             entry = DestinationIndex.entry(destination),

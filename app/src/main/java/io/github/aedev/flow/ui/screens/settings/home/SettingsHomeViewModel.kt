@@ -16,6 +16,7 @@ import io.github.aedev.flow.data.recommendation.FlowPersona
 import io.github.aedev.flow.data.update.AppRelease
 import io.github.aedev.flow.data.update.UpdateRepository
 import io.github.aedev.flow.player.DeepFlowManager
+import io.github.aedev.flow.ui.components.profiles.ProfileSheetEntry
 import io.github.aedev.flow.ui.components.shared.DeepFlowState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Optional
 import javax.inject.Inject
 
 /** The update check the settings list runs on request; github builds only. */
@@ -50,7 +52,10 @@ class SettingsHomeViewModel
         private val playerPreferences: PlayerPreferences,
         private val updates: UpdateRepository,
         private val savedState: SavedStateHandle,
+        profileSheetEntry: Optional<ProfileSheetEntry>,
     ) : ViewModel() {
+        val profileEntry: ProfileSheetEntry? = profileSheetEntry.orElse(null)
+
         /** The search text; kept here so it outlives the list pane while a result's page covers it. */
         var query by mutableStateOf(savedState.get<String>(KEY_QUERY).orEmpty())
             private set
