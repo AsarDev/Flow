@@ -82,21 +82,13 @@ object DeepFlowManager {
         }
     }
 
-    suspend fun toggle(context: Context): Boolean {
-        val preferences = PlayerPreferences(context.applicationContext)
-        val nextEnabled = !preferences.deepFlowActive.first()
-        setEnabled(context, nextEnabled)
-        return nextEnabled
-    }
+    suspend fun toggle(context: Context): Boolean = setEnabled(context, false)
 
     suspend fun setEnabled(context: Context, enabled: Boolean): Boolean {
         val preferences = PlayerPreferences(context.applicationContext)
-        val currentEnabled = preferences.deepFlowActive.first()
-        if (currentEnabled == enabled) return enabled
-
-        pendingDisableReason = if (enabled) null else DisableReason.Manual
-        preferences.setDeepFlowActive(enabled)
-        return enabled
+        pendingDisableReason = null
+        preferences.setDeepFlowActive(false)
+        return false
     }
 
     private fun pauseCurrentVideoIfNeeded() {

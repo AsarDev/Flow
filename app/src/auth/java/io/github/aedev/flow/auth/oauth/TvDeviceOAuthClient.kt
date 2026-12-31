@@ -111,18 +111,34 @@ class TvDeviceOAuthClient
                             httpClient.newCall(request).execute().use { response ->
                                 val raw = response.body.string()
                                 if (response.isSuccessful) {
-                                    val token = json.decodeFromString(OAuthTokenResponse.serializer(), raw)
-                                    val nowSec = System.currentTimeMillis() / 1000L
-                                    tokenStore.save(
-                                        StoredTvOAuthToken(
-                                            accessToken = token.accessToken,
-                                            refreshToken = token.refreshToken.orEmpty(),
-                                            expiresAtEpochSeconds = nowSec + token.expiresInSeconds,
-                                            clientId = credentials.clientId,
-                                            clientSecret = credentials.clientSecret,
-                                        ),
-                                    )
-                                    TvOAuthFlowState.SignedIn
+                                    val token =
+                                        runCatching { json.decodeFromString(OAuthTokenResponse.serializer(), raw) }
+                                            .getOrNull()
+                                    val accessToken = token?.accessToken?.takeIf { it.isNotBlank() }
+                                    if (token != null && accessToken != null) {
+                                        val nowSec = System.currentTimeMillis() / 1000L
+                                        tokenStore.save(
+                                            StoredTvOAuthToken(
+                                                accessToken = accessToken,
+                                                refreshToken = token.refreshToken.orEmpty(),
+                                                expiresAtEpochSeconds = nowSec + token.expiresInSeconds,
+                                                clientId = credentials.clientId,
+                                                clientSecret = credentials.clientSecret,
+                                            ),
+                                        )
+                                        TvOAuthFlowState.SignedIn
+                                    } else {
+                                        when (token?.error) {
+                                            "authorization_pending", null, "" -> null
+                                            "slow_down" -> {
+                                                intervalMs += 2000L
+                                                null
+                                            }
+                                            "expired_token" -> TvOAuthFlowState.Failed(TvOAuthFailure.EXPIRED)
+                                            "access_denied" -> TvOAuthFlowState.Failed(TvOAuthFailure.DENIED)
+                                            else -> TvOAuthFlowState.Failed(TvOAuthFailure.NETWORK)
+                                        }
+                                    }
                                 } else {
                                     val err =
                                         runCatching { json.decodeFromString(OAuthErrorResponse.serializer(), raw) }
@@ -186,10 +202,13 @@ class TvDeviceOAuthClient
                                 if (response.code == 400 || response.code == 401) tokenStore.clear()
                                 return@withContext null
                             }
-                            val refreshed = json.decodeFromString(OAuthTokenResponse.serializer(), response.body.string())
+                            val refreshed =
+                                runCatching { json.decodeFromString(OAuthTokenResponse.serializer(), response.body.string()) }
+                                    .getOrNull()
+                            val newAccessToken = refreshed?.accessToken?.takeIf { it.isNotBlank() } ?: return@withContext null
                             val updated =
                                 stored.copy(
-                                    accessToken = refreshed.accessToken,
+                                    accessToken = newAccessToken,
                                     refreshToken = refreshed.refreshToken ?: stored.refreshToken,
                                     expiresAtEpochSeconds = (System.currentTimeMillis() / 1000L) + refreshed.expiresInSeconds,
                                 )
