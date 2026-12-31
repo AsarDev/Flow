@@ -387,7 +387,8 @@ dependencies {
     // Networking
     implementation(libs.okhttp)
 
-    // NewTube / SmartTube YouTube media engine (git submodules: MediaServiceCore + SharedModules)
+    // MeeTube / SmartTube YouTube media engine (git submodules: MediaServiceCore + SharedModules)
+    implementation(project(":sharedutils"))
     implementation(project(":mediaserviceinterfaces"))
     implementation(project(":youtubeapi"))
 

@@ -32,7 +32,7 @@ include(":benchmark")
 include(":auth:core")
 include(":auth:android")
 
-// NewTube / SmartTube media engine submodules (update via `git submodule update --remote`)
+// MeeTube / SmartTube media engine submodules (update via `git submodule update --remote`)
 include(":sharedutils", ":sharedtests", ":j2v8", ":mediaserviceinterfaces", ":youtubeapi")
 project(":sharedutils").projectDir = file("SharedModules/sharedutils")
 project(":sharedtests").projectDir = file("SharedModules/sharedtests")
