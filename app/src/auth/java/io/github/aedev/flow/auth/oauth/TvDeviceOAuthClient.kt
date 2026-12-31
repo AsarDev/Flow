@@ -191,6 +191,16 @@ class TvDeviceOAuthClient
 
         private fun resolveClientCredentials(): TvClientCredentials? {
             cachedCredentials?.let { return it }
+            runCatching {
+                val appService = com.liskovsoft.youtubeapi.app.AppService.instance()
+                val id = appService.clientId?.trim().orEmpty()
+                val secret = appService.clientSecret?.trim().orEmpty()
+                if (id.isNotBlank() && secret.isNotBlank()) {
+                    return TvClientCredentials(clientId = id, clientSecret = secret).also {
+                        cachedCredentials = it
+                    }
+                }
+            }
             val pageHtml = fetchText(TV_HOME_URL) ?: return null
             extractCredentials(pageHtml)?.let {
                 cachedCredentials = it

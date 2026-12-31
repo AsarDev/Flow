@@ -73,7 +73,6 @@ jobs:
         run: >
           ./gradlew :app:assembleAuthRelease
           --build-cache --stacktrace
-          -Pkotlin.daemon.jvmargs="-Xmx7g -XX:MaxMetaspaceSize=1g"
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
