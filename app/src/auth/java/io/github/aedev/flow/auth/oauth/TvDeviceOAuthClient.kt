@@ -1,22 +1,31 @@
 package io.github.aedev.flow.auth.oauth
 
+import com.liskovsoft.youtubeapi.app.AppService
+import com.liskovsoft.youtubeapi.service.internal.MediaServiceData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import okhttp3.FormBody
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * YouTube TV OAuth 2.0 device-code client (NewTube/SmartTube-style login with short code in browser).
- * Dynamically fetches the TV client credentials from youtube.com/tv instead of hardcoding secrets.
+ * MeeTube / SmartTube-compatible YouTube TV OAuth 2.0 device-code client.
+ *
+ * Uses the exact JSON request shapes, `device_id`, `model_name`, and scope from
+ * `MediaServiceCore`'s `AuthApi` / `AuthApiHelper` so Google's device endpoint issues a code
+ * reliably without HTML scraping failures.
  */
 @Singleton
 class TvDeviceOAuthClient
@@ -25,6 +34,7 @@ class TvDeviceOAuthClient
         private val tokenStore: TvOAuthTokenStore,
     ) {
         private val json = Json { ignoreUnknownKeys = true }
+        private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
         private val refreshMutex = Mutex()
         private val httpClient =
             OkHttpClient
@@ -46,23 +56,26 @@ class TvDeviceOAuthClient
             withContext(Dispatchers.IO) {
                 runCatching {
                     val creds = resolveClientCredentials() ?: throw IOException("TV OAuth credentials unavailable")
-                    val body =
-                        FormBody
-                            .Builder()
-                            .add("client_id", creds.clientId)
-                            .add("scope", YOUTUBE_SCOPE)
-                            .build()
+                    val deviceId = resolveDeviceId()
+                    val payload =
+                        buildJsonObject {
+                            put("client_id", creds.clientId)
+                            put("device_id", deviceId)
+                            put("model_name", MODEL_NAME)
+                            put("scope", YOUTUBE_SCOPE)
+                        }.toString()
                     val request =
                         Request
                             .Builder()
                             .url(DEVICE_CODE_URL)
+                            .header("Content-Type", "application/json")
                             .header("User-Agent", TV_USER_AGENT)
-                            .post(body)
+                            .post(payload.toRequestBody(jsonMediaType))
                             .build()
                     httpClient.newCall(request).execute().use { response ->
                         val raw = response.body.string()
                         if (!response.isSuccessful) {
-                            throw IOException("Device code request failed: HTTP ${response.code}")
+                            throw IOException("Device code request failed: HTTP ${response.code} $raw")
                         }
                         creds to json.decodeFromString(DeviceCodeResponse.serializer(), raw)
                     }
@@ -78,20 +91,20 @@ class TvDeviceOAuthClient
                 val deadlineMs = System.currentTimeMillis() + deviceCode.expiresInSeconds * 1000L
                 while (System.currentTimeMillis() < deadlineMs) {
                     delay(intervalMs)
-                    val body =
-                        FormBody
-                            .Builder()
-                            .add("client_id", credentials.clientId)
-                            .add("client_secret", credentials.clientSecret)
-                            .add("device_code", deviceCode.deviceCode)
-                            .add("grant_type", DEVICE_GRANT_TYPE)
-                            .build()
+                    val payload =
+                        buildJsonObject {
+                            put("code", deviceCode.deviceCode)
+                            put("client_id", credentials.clientId)
+                            put("client_secret", credentials.clientSecret)
+                            put("grant_type", DEVICE_GRANT_TYPE)
+                        }.toString()
                     val request =
                         Request
                             .Builder()
                             .url(TOKEN_URL)
+                            .header("Content-Type", "application/json")
                             .header("User-Agent", TV_USER_AGENT)
-                            .post(body)
+                            .post(payload.toRequestBody(jsonMediaType))
                             .build()
                     val outcome =
                         try {
@@ -152,20 +165,20 @@ class TvDeviceOAuthClient
                 if (!stored.isExpired(nowSec)) return stored.accessToken
                 if (stored.refreshToken.isBlank()) return null
                 withContext(Dispatchers.IO) {
-                    val body =
-                        FormBody
-                            .Builder()
-                            .add("client_id", stored.clientId)
-                            .add("client_secret", stored.clientSecret)
-                            .add("refresh_token", stored.refreshToken)
-                            .add("grant_type", "refresh_token")
-                            .build()
+                    val payload =
+                        buildJsonObject {
+                            put("refresh_token", stored.refreshToken)
+                            put("client_id", stored.clientId)
+                            put("client_secret", stored.clientSecret)
+                            put("grant_type", "refresh_token")
+                        }.toString()
                     val request =
                         Request
                             .Builder()
                             .url(TOKEN_URL)
+                            .header("Content-Type", "application/json")
                             .header("User-Agent", TV_USER_AGENT)
-                            .post(body)
+                            .post(payload.toRequestBody(jsonMediaType))
                             .build()
                     try {
                         httpClient.newCall(request).execute().use { response ->
@@ -189,10 +202,15 @@ class TvDeviceOAuthClient
                 }
             }
 
+        private fun resolveDeviceId(): String =
+            runCatching { MediaServiceData.instance().deviceId?.takeIf { it.isNotBlank() } }
+                .getOrNull()
+                ?: UUID.randomUUID().toString()
+
         private fun resolveClientCredentials(): TvClientCredentials? {
             cachedCredentials?.let { return it }
             runCatching {
-                val appService = com.liskovsoft.youtubeapi.app.AppService.instance()
+                val appService = AppService.instance()
                 val id = appService.clientId?.trim().orEmpty()
                 val secret = appService.clientSecret?.trim().orEmpty()
                 if (id.isNotBlank() && secret.isNotBlank()) {
@@ -241,7 +259,8 @@ class TvDeviceOAuthClient
             const val DEVICE_CODE_URL = "https://www.youtube.com/o/oauth2/device/code"
             const val TOKEN_URL = "https://www.youtube.com/o/oauth2/token"
             const val DEVICE_GRANT_TYPE = "http://oauth.net/grant_type/device/1.0"
-            const val YOUTUBE_SCOPE = "http://gdata.youtube.com https://www.googleapis.com/auth/youtube"
+            const val YOUTUBE_SCOPE = "http://gdata.youtube.com https://www.googleapis.com/auth/youtube-paid-content"
+            const val MODEL_NAME = "ytlr::"
             const val TV_USER_AGENT = "Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/4.0 Chrome/76.0.3809.146 TV Safari/537.36"
 
             val TV_SCRIPT_REGEX = Regex("""src="(/s/tv/html5/[^"]+base\.js)"""")

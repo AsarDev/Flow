@@ -110,7 +110,7 @@ android {
         create("auth") {
             dimension = "version"
             isDefault = true
-            buildConfigField("Boolean", "UPDATER_ENABLED", "true")
+            buildConfigField("Boolean", "UPDATER_ENABLED", "false")
             buildConfigField("String", "UPDATE_APK_PREFIX", "\"flow\"")
             buildConfigField("String", "DISCORD_APPLICATION_ID", "\"1526515771021328514\"")
         }

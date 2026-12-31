@@ -181,8 +181,10 @@ internal fun PlayerControlsOverlay(
     val speedIndicatorLabel = remember(state.playbackSpeed) { formatMultiplierLabel(state.playbackSpeed) }
 
     val showControlsWhileLoading = overlayPreferences.showControlsWhileLoading
-    val isInitialLoading by remember(state.isBuffering, state.duration) {
-        derivedStateOf { state.isBuffering && state.duration <= 0L && displayedPosition() <= 0L }
+    val isInitialLoading by remember(state.isBuffering, state.isPlaying, state.hasEnded, state.duration) {
+        derivedStateOf {
+            !state.isPlaying && !state.hasEnded && (state.isBuffering || (state.duration <= 0L && displayedPosition() <= 0L))
+        }
     }
     // When the user opts in, keep the controls visible during the initial load so volume/brightness/
     // back/etc. can be used before the first frame arrives.
