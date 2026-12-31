@@ -274,11 +274,11 @@ object InnerTubeVideoStreamExtractor {
             }
         }
 
-        // 0b) NewTube / SmartTube media engine (MediaServiceCore + SharedModules git submodules).
-        // Handles normal, kids, live, age-restricted, and multi-audio videos with upstream fixes
-        // pulled via `git submodule update --remote`. Falls back seamlessly to Flow's ladder below.
+        // 0b) MeeTube / SmartTube media engine (yashoncode/MediaServiceCore + SharedModules).
+        // Uses PhoneSourcePlanner (VISIONOS -> TV_TIZEN -> WEB_EMBED -> ANDROID_VR), HLS-for-VOD,
+        // live DASH, kids-channel memory, wall memory, and Flow's synced TV OAuth token.
         if (preferred == null && !audioOnly) {
-            NewTubeStreamBridge.resolve(videoId, failureReasons)?.let { return it }
+            MeeTubeStreamBridge.resolve(videoId, failureReasons)?.let { return it }
         }
 
         // 1) Fast path: token-free clients with direct URLs. Skipped while GVS is enforcing

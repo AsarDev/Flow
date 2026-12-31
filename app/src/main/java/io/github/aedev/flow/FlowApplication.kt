@@ -47,6 +47,7 @@ import io.github.aedev.flow.player.CloseApp
 import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.SleepTimerManager
 import io.github.aedev.flow.player.stream.AccountStreams
+import io.github.aedev.flow.player.stream.MeeTubeEngineInitializer
 import io.github.aedev.flow.player.stream.StreamClientChoice
 import io.github.aedev.flow.sync2.service.LinkedCatchUp
 import io.github.aedev.flow.sync2.service.LinkedForeground
@@ -174,6 +175,10 @@ class FlowApplication :
         private const val TAG = "FlowApplication"
         lateinit var appContext: Context
             private set
+
+        init {
+            MeeTubeEngineInitializer.enableHttp2BeforeClientInit()
+        }
     }
 
     override fun attachBaseContext(base: Context) {
@@ -185,6 +190,7 @@ class FlowApplication :
     override fun onCreate() {
         ProfileWebView.applySuffix(this)
         super.onCreate()
+        MeeTubeEngineInitializer.initialize(this)
         // A sheet re-anchored mid-animation (a menu that became shorter than half the window) throws
         // AnchoredDraggableUninitializedException with this on; off, M3 places it a frame later (#2065).
         ComposeMaterial3Flags.isAnchoredDraggableComponentsStrictOffsetCheckEnabled = false

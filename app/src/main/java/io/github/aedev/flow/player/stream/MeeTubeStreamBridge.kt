@@ -4,6 +4,8 @@ import android.util.Log
 import com.liskovsoft.mediaserviceinterfaces.data.MediaFormat
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemFormatInfo
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager
+import io.github.aedev.flow.innertube.SignableCall
+import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.ResponseContext
 import io.github.aedev.flow.innertube.models.YouTubeClient
 import io.github.aedev.flow.innertube.models.response.PlayerResponse
@@ -13,52 +15,75 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Bridge to NewTube / SmartTube's [YouTubeServiceManager] engine (git submodules:
- * `MediaServiceCore` + `SharedModules`).
+ * Bridge to MeeTube's [YouTubeServiceManager] engine (`yashoncode/MediaServiceCore` +
+ * `yashoncode/SharedModules` git submodules).
  *
- * Maps [MediaItemFormatInfo] into Flow's [InnerTubeVideoStreamExtractor.VideoExtractionResult]
- * so Flow's own Media3 player, Compose UI, frosted-glass bars, SponsorBlock, DeArrow, PiP,
- * background play, Shorts pool, and music player all keep working unchanged.
- *
- * When NewTube / SmartTube updates upstream, updating the submodules updates stream resolution
- * without modifying Flow's UI or player code.
+ * Syncs Flow's signed-in YouTube TV OAuth token before each resolve so signed-in `TV_TIZEN`,
+ * age-restricted, members-only, and made-for-kids videos work seamlessly inside Flow's player.
+ * Maps [MediaItemFormatInfo] into [InnerTubeVideoStreamExtractor.VideoExtractionResult].
  */
-internal object NewTubeStreamBridge {
-    private const val TAG = "NewTubeStreamBridge"
-    private const val RESOLVE_TIMEOUT_MS = 8_000L
+internal object MeeTubeStreamBridge {
+    private const val TAG = "MeeTubeStreamBridge"
+    private const val RESOLVE_TIMEOUT_MS = 12_000L
 
     suspend fun resolve(
         videoId: String,
         failureReasons: MutableList<String>? = null,
     ): InnerTubeVideoStreamExtractor.VideoExtractionResult? =
         withContext(Dispatchers.IO) {
+            val signedIn = syncAccountAuth()
             val formatInfo =
                 withTimeoutOrNull(RESOLVE_TIMEOUT_MS) {
                     try {
                         YouTubeServiceManager.instance().mediaItemService.getFormatInfo(videoId)
                     } catch (e: Exception) {
                         val reason = "${e.javaClass.simpleName}: ${e.message.orEmpty()}"
-                        failureReasons?.add("NewTube: $reason")
-                        Log.w(TAG, "NewTube engine failed for $videoId: $reason")
+                        failureReasons?.add("MeeTube: $reason")
+                        Log.w(TAG, "MeeTube engine failed for $videoId: $reason")
                         null
                     }
                 } ?: run {
-                    failureReasons?.add("NewTube: timeout or null")
+                    failureReasons?.add("MeeTube: timeout or null")
                     return@withContext null
                 }
 
-            mapToExtractionResult(videoId, formatInfo)?.also {
-                Log.w(TAG, "Extraction OK for $videoId via NewTube/SmartTube engine (live=${it.isLive}, v=${it.videoFormats.size}, a=${it.audioFormats.size})")
-                PlayerDiagnostics.logWarning(TAG, "extract OK $videoId via NewTube/SmartTube live=${it.isLive}")
+            mapToExtractionResult(videoId, formatInfo, signedIn)?.also {
+                Log.w(
+                    TAG,
+                    "Extraction OK for $videoId via MeeTube engine (auth=$signedIn, live=${it.isLive}, v=${it.videoFormats.size}, a=${it.audioFormats.size}, hls=${it.liveHlsUrl != null}, dash=${it.liveDashUrl != null})",
+                )
+                PlayerDiagnostics.logWarning(TAG, "extract OK $videoId via MeeTube auth=$signedIn live=${it.isLive}")
             } ?: run {
-                failureReasons?.add("NewTube: no playable formats")
+                failureReasons?.add("MeeTube: no playable formats")
                 null
             }
         }
 
+    private fun syncAccountAuth(): Boolean {
+        val signer = YouTube.requestSigner
+        if (signer == null || !signer.hasAccount()) {
+            MeeTubeAuthBridge.syncBearerAuth(null, null)
+            return false
+        }
+        val creds =
+            signer.sign(
+                SignableCall(
+                    clientName = "TVHTML5",
+                    host = "www.youtube.com",
+                    endpoint = "player",
+                    personal = true,
+                ),
+            )
+        val authHeader = creds?.headers?.get("Authorization")
+        val pageId = creds?.headers?.get("X-Goog-Pageid")
+        MeeTubeAuthBridge.syncBearerAuth(authHeader, pageId)
+        return authHeader?.startsWith("Bearer ") == true
+    }
+
     private fun mapToExtractionResult(
         videoId: String,
         info: MediaItemFormatInfo,
+        signedIn: Boolean,
     ): InnerTubeVideoStreamExtractor.VideoExtractionResult? {
         val adaptive =
             info.adaptiveFormats
@@ -81,7 +106,7 @@ internal object NewTubeStreamBridge {
             if (isLive) {
                 hlsUrl != null || dashUrl != null || (videoFormats.isNotEmpty() && audioFormats.isNotEmpty())
             } else {
-                (videoFormats.isNotEmpty() && audioFormats.isNotEmpty()) || regular.isNotEmpty()
+                (videoFormats.isNotEmpty() && audioFormats.isNotEmpty()) || regular.isNotEmpty() || hlsUrl != null
             }
         if (!hasPlayableStreams) return null
 
@@ -122,7 +147,7 @@ internal object NewTubeStreamBridge {
             videoFormats = videoFormats,
             audioFormats = audioFormats,
             playerResponse = response,
-            usedClient = YouTubeClient.TV_TIZEN,
+            usedClient = if (signedIn) YouTubeClient.TV_TIZEN else YouTubeClient.VISIONOS,
             sabrInfo = null,
             isLive = isLive,
             liveHlsUrl = hlsUrl,

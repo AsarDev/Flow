@@ -219,6 +219,11 @@ android {
     }
 
     packaging {
+        // MeeTube/SmartTube size fix: compress native libs inside the APK (extracted on install).
+        // J2V8 arm64-v8a alone is 31 MB raw and ~9 MB compressed, cutting the APK size drastically.
+        jniLibs {
+            useLegacyPackaging = true
+        }
         resources {
             excludes +=
                 listOf(
