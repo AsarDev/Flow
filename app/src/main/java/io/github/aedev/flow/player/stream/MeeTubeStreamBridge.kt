@@ -182,7 +182,7 @@ internal object MeeTubeStreamBridge {
             audioQuality = null,
             approxDurationMs = format.approxDurationMs.takeIf { it > 0 }?.toString(),
             audioSampleRate = format.audioSamplingRate?.toIntOrNull(),
-            audioChannels = null,
+            audioChannels = if (mime.startsWith("audio/")) 2 else null,
             loudnessDb = format.loudnessDb?.toDouble(),
             lastModified = format.lmt?.toLongOrNull(),
             signatureCipher = null,
@@ -190,8 +190,24 @@ internal object MeeTubeStreamBridge {
             audioTrack = audioTrack,
             isDrc = format.isDrc,
             xtags = format.xtags,
+            initRange = parseByteRange(format.init),
+            indexRange = parseByteRange(format.index),
             targetDurationSec = format.targetDurationSec.takeIf { it > 0 }?.toDouble(),
             maxDvrDurationSec = format.maxDvrDurationSec.takeIf { it > 0 }?.toLong(),
+        )
+    }
+
+    /** Parses MediaServiceCore byte range strings (e.g. "0-740") into [PlayerResponse.StreamingData.Format.Range]. */
+    private fun parseByteRange(raw: String?): PlayerResponse.StreamingData.Format.Range? {
+        val text = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val dash = text.indexOf('-')
+        if (dash <= 0 || dash >= text.lastIndex) return null
+        val start = text.substring(0, dash).toLongOrNull() ?: return null
+        val end = text.substring(dash + 1).toLongOrNull() ?: return null
+        if (start < 0L || end < start) return null
+        return PlayerResponse.StreamingData.Format.Range(
+            start = start.toString(),
+            end = end.toString(),
         )
     }
 }

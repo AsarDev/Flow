@@ -54,7 +54,7 @@ internal object ProgressiveDashManifest {
         if (input.itag <= 0 || input.bitrate <= 0) return null
         if (!input.isAudio && input.width <= 0 && input.height <= 0) return null
         if (input.isAudio && input.audioChannels <= 0) return null
-        if (input.indexStart < 0 || input.indexEnd < 0 || input.initStart < 0 || input.initEnd < 0) return null
+        if (input.indexStart < 0 || input.indexEnd <= input.indexStart || input.initStart < 0 || input.initEnd <= input.initStart) return null
 
         val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument()
         val mpd =
