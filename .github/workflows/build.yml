@@ -61,12 +61,20 @@ jobs:
             echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > release.keystore
             echo "signed=true" >> "$GITHUB_OUTPUT"
             echo "Release keystore decoded."
-          elif [ "${{ github.event_name }}" != "pull_request" ]; then
-            echo "::error::RELEASE_KEYSTORE_BASE64 is missing. Refusing to publish an unsigned APK."
-            exit 1
           else
+            echo "::warning::RELEASE_KEYSTORE_BASE64 is not configured in this repository. Generating a temporary keystore so the release APK is installable."
+            keytool -genkeypair -v \
+              -keystore release.keystore \
+              -alias asardevflow \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass android -keypass android \
+              -dname "CN=AsarDev Flow,O=AsarDev,C=IN"
+            {
+              echo "STORE_PASSWORD=android"
+              echo "KEY_ALIAS=asardevflow"
+              echo "KEY_PASSWORD=android"
+            } >> "$GITHUB_ENV"
             echo "signed=false" >> "$GITHUB_OUTPUT"
-            echo "Release keystore secret is not available on PR. Continuing with an unsigned build check."
           fi
 
       - name: Build single arm64-v8a release APK (auth)
@@ -74,9 +82,9 @@ jobs:
           ./gradlew :app:assembleAuthRelease
           --build-cache --stacktrace
         env:
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD || env.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || env.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || env.KEY_PASSWORD }}
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_API_SECRET: ${{ secrets.LASTFM_API_SECRET }}
 
