@@ -60,7 +60,7 @@ android {
         applicationId = "com.asardev.flow.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 21
+        versionCode = 22
         versionName = "3.1.0"
 
         buildConfigField("int", "NIGHTLY_RUN", "0")
@@ -342,6 +342,7 @@ composeCompiler {
 dependencies {
     // --- Core Android ---
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.browser)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigationevent)

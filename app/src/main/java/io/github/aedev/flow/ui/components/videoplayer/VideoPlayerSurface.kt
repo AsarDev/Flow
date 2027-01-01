@@ -34,6 +34,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -49,6 +50,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.video.spherical.SphericalGLSurfaceView
 import androidx.media3.ui.PlayerView
+import coil3.compose.AsyncImage
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.PictureInPictureHelper
@@ -107,6 +109,8 @@ fun VideoPlayerSurface(
             onVideoAspectRatioChanged?.invoke(ratio)
         }
 
+    var firstFrameVideoId by remember { mutableStateOf<String?>(null) }
+
     val playerView =
         remember(spherical, tvInterface) {
             Log.d("EnhancedVideoPlayer", "Creating shared PlayerView (sdk=${Build.VERSION.SDK_INT} spherical=$spherical)")
@@ -117,6 +121,8 @@ fun VideoPlayerSurface(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                     )
                 setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
+                setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                setBackgroundColor(android.graphics.Color.TRANSPARENT)
                 setKeepContentOnPlayerReset(true)
             }
         }
@@ -193,6 +199,18 @@ fun VideoPlayerSurface(
                             ?.mediaId
                     if (playerMediaId == null || playerMediaId == currentVideoId) {
                         videoSize.toDisplayAspectRatioOrNull()?.let(reportAspectRatio)
+                    }
+                }
+
+                override fun onRenderedFirstFrame() {
+                    val playerMediaId =
+                        EnhancedPlayerManager
+                            .getInstance()
+                            .getPlayer()
+                            ?.currentMediaItem
+                            ?.mediaId
+                    if (playerMediaId == null || playerMediaId == currentVideoId) {
+                        firstFrameVideoId = currentVideoId
                     }
                 }
             }
@@ -290,6 +308,11 @@ fun VideoPlayerSurface(
                         if (oldPlayer === newPlayer && oldPlayer != null && !alreadyRenderingThisVideo) {
                             view.player = null
                         }
+                        if (alreadyRenderingThisVideo && newPlayer?.playbackState == Player.STATE_READY) {
+                            firstFrameVideoId = video.id
+                        } else if (!alreadyRenderingThisVideo) {
+                            firstFrameVideoId = null
+                        }
                         newPlayer?.addListener(videoSizeListener)
                         view.player = newPlayer
                         attachedVideoId = video.id
@@ -328,6 +351,10 @@ fun VideoPlayerSurface(
                     ) {
                         Log.d("VideoPlayerSurface", "PlayerView attached; player IDLE with media - calling prepare()")
                         newPlayer.prepare()
+                        if (manager.playerState.value.playWhenReady) {
+                            newPlayer.playWhenReady = true
+                            newPlayer.play()
+                        }
                     }
 
                     view.subtitleView?.let { subtitleView ->
@@ -347,11 +374,18 @@ fun VideoPlayerSurface(
                         view.resizeMode = desiredResizeMode
                     }
 
-                    view.setBackgroundColor(
-                        if (ambientActive) android.graphics.Color.TRANSPARENT else android.graphics.Color.BLACK,
-                    )
+                    view.setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
                 },
                 modifier = Modifier.fillMaxSize().then(rememberPipSourceHintModifier(context as? Activity)),
+            )
+        }
+        if (firstFrameVideoId != video.id && video.thumbnailUrl.isNotBlank()) {
+            AsyncImage(
+                model = video.thumbnailUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
             )
         }
         if (sphericalView != null) {

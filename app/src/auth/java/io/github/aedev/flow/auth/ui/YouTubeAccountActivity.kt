@@ -9,7 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import io.github.aedev.flow.auth.login.GoogleLoginActivity
+import io.github.aedev.flow.auth.oauth.TvOAuthLoginActivity
 import io.github.aedev.flow.auth.session.SessionState
 import io.github.aedev.flow.data.local.AppFontPreferences
 import io.github.aedev.flow.data.local.LocalDataManager
@@ -42,7 +42,7 @@ class YouTubeAccountActivity : ComponentActivity() {
                         tvToken = tvToken,
                         onBack = ::finish,
                         onSignInAgain = {
-                            startActivity(Intent(this, GoogleLoginActivity::class.java))
+                            startActivity(Intent(this, TvOAuthLoginActivity::class.java))
                             finish()
                         },
                     )

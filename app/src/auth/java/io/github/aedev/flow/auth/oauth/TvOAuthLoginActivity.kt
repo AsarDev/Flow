@@ -1,22 +1,17 @@
 package io.github.aedev.flow.auth.oauth
 
-import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.webkit.CookieManager
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,23 +19,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.OpenInBrowser
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,11 +40,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.aedev.flow.R
-import io.github.aedev.flow.auth.login.GoogleLoginActivity
 import io.github.aedev.flow.auth.ui.AccountWindow
 import io.github.aedev.flow.auth.ui.edgeToEdgeLikeMain
 import io.github.aedev.flow.data.local.AppFontPreferences
@@ -65,8 +55,13 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * MeeTube/SmartTube-style YouTube TV OAuth 2.0 device-code sign-in with an automatic
- * in-app WebView that opens Google's device page and auto-fills the TV code.
+ * MeeTube/SmartTube-style YouTube TV OAuth 2.0 device-code sign-in using
+ * Chrome Custom Tabs (`androidx.browser.customtabs.CustomTabsIntent`) instead of an embedded WebView.
+ *
+ * Google's device page opens in the user's real in-app Chrome session (passkeys, 2FA, saved accounts
+ * all work reliably without WebView blocks). While the user approves the code, we poll for the
+ * OAuth token in the background, sync it into `TvOAuthTokenStore` and `MeeTubeAuthBridge`, and
+ * persist account metadata across app restarts.
  */
 @AndroidEntryPoint
 class TvOAuthLoginActivity : ComponentActivity() {
@@ -76,6 +71,7 @@ class TvOAuthLoginActivity : ComponentActivity() {
 
     private var flowState by mutableStateOf<TvOAuthFlowState>(TvOAuthFlowState.RequestingCode)
     private var activeJob: Job? = null
+    private var lastLaunchedCode: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -88,12 +84,8 @@ class TvOAuthLoginActivity : ComponentActivity() {
                     TvOAuthScreen(
                         state = flowState,
                         onCopyCode = ::copyCode,
-                        onOpenGoogle = ::openVerificationUrl,
+                        onOpenGoogle = ::openInCustomTab,
                         onRetry = ::startDeviceFlow,
-                        onUseFullWebLogin = {
-                            startActivity(Intent(this, GoogleLoginActivity::class.java))
-                            finish()
-                        },
                         onClose = ::finish,
                     )
                 }
@@ -102,8 +94,18 @@ class TvOAuthLoginActivity : ComponentActivity() {
         startDeviceFlow()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // If sign-in already completed while the user was approving in Chrome Custom Tabs,
+        // ensure headers/profile are synced and close cleanly.
+        if (flowState == TvOAuthFlowState.SignedIn) {
+            finish()
+        }
+    }
+
     private fun startDeviceFlow() {
         activeJob?.cancel()
+        lastLaunchedCode = null
         flowState = TvOAuthFlowState.RequestingCode
         activeJob =
             lifecycleScope.launch {
@@ -113,12 +115,17 @@ class TvOAuthLoginActivity : ComponentActivity() {
                         flowState = TvOAuthFlowState.Failed(TvOAuthFailure.CONFIG_UNAVAILABLE)
                         return@launch
                     }
-                copyCode(deviceCode.userCode, showToast = false)
+                val verificationUrl = buildPrefilledUrl(deviceCode.verificationUrl, deviceCode.userCode)
+                copyCode(deviceCode.userCode, showToast = true)
                 flowState =
                     TvOAuthFlowState.WaitingForUser(
                         userCode = deviceCode.userCode,
-                        verificationUrl = buildPrefilledUrl(deviceCode.verificationUrl, deviceCode.userCode),
+                        verificationUrl = verificationUrl,
                     )
+                if (lastLaunchedCode != deviceCode.userCode) {
+                    lastLaunchedCode = deviceCode.userCode
+                    openInCustomTab(verificationUrl)
+                }
                 val finalState = oauthClient.pollForToken(creds, deviceCode)
                 if (finalState == TvOAuthFlowState.SignedIn) {
                     oauthClient.ensureSyncedAndFresh()
@@ -154,9 +161,18 @@ class TvOAuthLoginActivity : ComponentActivity() {
         }
     }
 
-    private fun openVerificationUrl(url: String) {
-        runCatching {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    private fun openInCustomTab(url: String) {
+        val uri = Uri.parse(url)
+        try {
+            val customTabsIntent =
+                CustomTabsIntent
+                    .Builder()
+                    .setShowTitle(true)
+                    .setShareState(CustomTabsIntent.SHARE_STATE_OFF)
+                    .build()
+            customTabsIntent.launchUrl(this, uri)
+        } catch (_: ActivityNotFoundException) {
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
         }
     }
 
@@ -172,217 +188,120 @@ private fun TvOAuthScreen(
     onCopyCode: (String) -> Unit,
     onOpenGoogle: (String) -> Unit,
     onRetry: () -> Unit,
-    onUseFullWebLogin: () -> Unit,
     onClose: () -> Unit,
 ) {
-    when (state) {
-        is TvOAuthFlowState.WaitingForUser -> {
-            Column(
-                modifier = Modifier.fillMaxSize().safeDrawingPadding(),
-            ) {
-                Surface(
-                    tonalElevation = 2.dp,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.auth_tv_oauth_code_label),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                text = state.userCode,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
-                        IconButton(onClick = { onCopyCode(state.userCode) }) {
-                            Icon(
-                                Icons.Outlined.ContentCopy,
-                                contentDescription = stringResource(R.string.auth_tv_oauth_copy_code),
-                            )
-                        }
-                        IconButton(onClick = { onOpenGoogle(state.verificationUrl) }) {
-                            Icon(
-                                Icons.Outlined.OpenInBrowser,
-                                contentDescription = stringResource(R.string.auth_tv_oauth_continue_google),
-                            )
-                        }
-                        IconButton(onClick = onClose) {
-                            Icon(
-                                Icons.Outlined.Close,
-                                contentDescription = stringResource(R.string.cancel),
-                            )
-                        }
-                    }
-                }
-                TvOAuthInAppBrowser(
-                    url = state.verificationUrl,
-                    userCode = state.userCode,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                )
-            }
-        }
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = stringResource(R.string.auth_tv_oauth_title),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = stringResource(R.string.auth_tv_oauth_description),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(24.dp))
 
-        else -> {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .safeDrawingPadding()
-                        .padding(horizontal = 24.dp, vertical = 32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(
-                    text = stringResource(R.string.auth_tv_oauth_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                )
+        when (state) {
+            TvOAuthFlowState.RequestingCode -> {
+                FlowSpinner()
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = stringResource(R.string.auth_tv_oauth_description),
+                    text = stringResource(R.string.auth_tv_oauth_requesting),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
                 )
-                Spacer(modifier = Modifier.height(24.dp))
+            }
 
-                when (state) {
-                    TvOAuthFlowState.RequestingCode -> {
-                        FlowSpinner()
-                        Spacer(modifier = Modifier.height(12.dp))
+            is TvOAuthFlowState.WaitingForUser -> {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
                         Text(
-                            text = stringResource(R.string.auth_tv_oauth_requesting),
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = stringResource(R.string.auth_tv_oauth_code_label),
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    }
-
-                    TvOAuthFlowState.SignedIn -> {
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = stringResource(R.string.auth_tv_oauth_signed_in),
-                            style = MaterialTheme.typography.titleMedium,
+                            text = state.userCode,
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
+                }
+                Spacer(modifier = Modifier.height(20.dp))
+                Button(
+                    onClick = { onOpenGoogle(state.verificationUrl) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Outlined.OpenInBrowser, contentDescription = null)
+                    Spacer(modifier = Modifier.padding(horizontal = 4.dp))
+                    Text(stringResource(R.string.auth_tv_oauth_continue_google))
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { onCopyCode(state.userCode) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Outlined.ContentCopy, contentDescription = null)
+                    Spacer(modifier = Modifier.padding(horizontal = 4.dp))
+                    Text(stringResource(R.string.auth_tv_oauth_copy_code))
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+                FlowSpinner()
+            }
 
-                    is TvOAuthFlowState.Failed -> {
-                        val messageRes =
-                            when (state.reason) {
-                                TvOAuthFailure.EXPIRED -> R.string.auth_tv_oauth_expired
-                                TvOAuthFailure.DENIED -> R.string.auth_tv_oauth_denied
-                                TvOAuthFailure.CONFIG_UNAVAILABLE, TvOAuthFailure.NETWORK -> R.string.auth_tv_oauth_failed
-                            }
-                        Text(
-                            text = stringResource(messageRes),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error,
-                            textAlign = TextAlign.Center,
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Button(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.auth_tv_oauth_retry))
-                        }
+            TvOAuthFlowState.SignedIn -> {
+                Text(
+                    text = stringResource(R.string.auth_tv_oauth_signed_in),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+
+            is TvOAuthFlowState.Failed -> {
+                val messageRes =
+                    when (state.reason) {
+                        TvOAuthFailure.EXPIRED -> R.string.auth_tv_oauth_expired
+                        TvOAuthFailure.DENIED -> R.string.auth_tv_oauth_denied
+                        TvOAuthFailure.CONFIG_UNAVAILABLE, TvOAuthFailure.NETWORK -> R.string.auth_tv_oauth_failed
                     }
-
-                    is TvOAuthFlowState.WaitingForUser -> Unit
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-                OutlinedButton(onClick = onUseFullWebLogin, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.auth_tv_oauth_use_web_login))
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                TextButton(onClick = onClose) {
-                    Text(stringResource(R.string.cancel))
+                Text(
+                    text = stringResource(messageRes),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.auth_tv_oauth_retry))
                 }
             }
         }
-    }
-}
 
-@SuppressLint("SetJavaScriptEnabled")
-@Composable
-private fun TvOAuthInAppBrowser(
-    url: String,
-    userCode: String,
-    modifier: Modifier = Modifier,
-) {
-    val safeCode = remember(userCode) { userCode.replace("\\", "\\\\").replace("'", "\\'") }
-    var webViewRef by remember { mutableStateOf<WebView?>(null) }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            webViewRef?.stopLoading()
-            webViewRef?.destroy()
-            webViewRef = null
+        Spacer(modifier = Modifier.height(12.dp))
+        TextButton(onClick = onClose) {
+            Text(stringResource(R.string.cancel))
         }
     }
-
-    AndroidView(
-        modifier = modifier,
-        factory = { ctx ->
-            WebView(ctx).apply {
-                webViewRef = this
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                settings.databaseEnabled = true
-                settings.useWideViewPort = true
-                settings.loadWithOverviewMode = true
-                CookieManager.getInstance().setAcceptCookie(true)
-                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-                webChromeClient = WebChromeClient()
-                webViewClient =
-                    object : WebViewClient() {
-                        override fun shouldOverrideUrlLoading(
-                            view: WebView?,
-                            request: WebResourceRequest?,
-                        ): Boolean = false
-
-                        override fun onPageFinished(
-                            view: WebView?,
-                            loadedUrl: String?,
-                        ) {
-                            super.onPageFinished(view, loadedUrl)
-                            if (loadedUrl != null && loadedUrl.contains("google.com/device")) {
-                                val js =
-                                    """
-                                    (function() {
-                                      var code = '$safeCode';
-                                      var attempts = 0;
-                                      function tryFill() {
-                                        var input = document.querySelector('input[name="user_code"], input#user_code, input[type="text"]');
-                                        if (input && !input.value) {
-                                          input.focus();
-                                          input.value = code;
-                                          input.dispatchEvent(new Event('input', { bubbles: true }));
-                                          input.dispatchEvent(new Event('change', { bubbles: true }));
-                                          return true;
-                                        }
-                                        return !!(input && input.value);
-                                      }
-                                      if (!tryFill()) {
-                                        var timer = setInterval(function() {
-                                          attempts++;
-                                          if (tryFill() || attempts >= 20) clearInterval(timer);
-                                        }, 250);
-                                      }
-                                    })();
-                                    """.trimIndent()
-                                view?.evaluateJavascript(js, null)
-                            }
-                        }
-                    }
-                loadUrl(url)
-            }
-        },
-    )
 }

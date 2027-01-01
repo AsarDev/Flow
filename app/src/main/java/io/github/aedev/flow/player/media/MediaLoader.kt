@@ -206,7 +206,15 @@ class MediaLoader(
                     }
 
                     exoPlayer.playWhenReady = playWhenReady
-                    Log.d(TAG, "Media loaded successfully via VideoPlaybackResolver")
+                    if (playWhenReady) {
+                        exoPlayer.play()
+                    }
+                    stateFlow.value =
+                        stateFlow.value.copy(
+                            isPrepared = true,
+                            playWhenReady = playWhenReady,
+                        )
+                    Log.d(TAG, "Media loaded successfully via VideoPlaybackResolver (playWhenReady=$playWhenReady)")
                     return true
                 } else {
                     Log.e(TAG, "Failed to resolve media source - streams invalid")

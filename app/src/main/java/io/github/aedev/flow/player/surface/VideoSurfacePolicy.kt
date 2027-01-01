@@ -10,9 +10,9 @@ object VideoSurfacePolicy {
      * frame redraw the whole window: on a TV chip that drops frames while the audio carries on (#2205).
      */
     fun usesSurfaceView(
-        sdkInt: Int,
+        @Suppress("UNUSED_PARAMETER") sdkInt: Int,
         tvInterface: Boolean = false,
-    ): Boolean = tvInterface || sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+    ): Boolean = tvInterface
 
     /** A destroyed SurfaceView surface must come back before video is turned on again; a TextureView keeps its own. */
     fun canRestoreVideoOutput(
