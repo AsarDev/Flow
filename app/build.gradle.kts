@@ -76,6 +76,7 @@ android {
 
         // Build only for arm64-v8a
         ndk {
+            abiFilters.clear()
             abiFilters.add("arm64-v8a")
         }
     }
@@ -90,6 +91,7 @@ android {
     splits {
         abi {
             isEnable = false
+            isUniversalApk = false
         }
     }
 
