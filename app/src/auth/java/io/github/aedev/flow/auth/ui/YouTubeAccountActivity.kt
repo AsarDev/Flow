@@ -32,10 +32,14 @@ class YouTubeAccountActivity : ComponentActivity() {
             FlowTheme(settings) {
                 AccountWindow {
                     val state = viewModel.state.collectAsStateWithLifecycle().value
-                    LaunchedEffect(state) { if (state == SessionState.SignedOut) finish() }
+                    val tvToken = viewModel.tvToken.collectAsStateWithLifecycle().value
+                    LaunchedEffect(state, tvToken) {
+                        if (state == SessionState.SignedOut && tvToken == null) finish()
+                    }
                     YouTubeAccountScreen(
                         viewModel = viewModel,
                         state = state,
+                        tvToken = tvToken,
                         onBack = ::finish,
                         onSignInAgain = {
                             startActivity(Intent(this, GoogleLoginActivity::class.java))

@@ -6,6 +6,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import io.github.aedev.flow.auth.account.PremiumPlan
 import io.github.aedev.flow.auth.history.WatchProgressSync
+import io.github.aedev.flow.auth.oauth.TvDeviceOAuthClient
 import io.github.aedev.flow.data.account.AccountSync
 import io.github.aedev.flow.data.local.SubscriptionRepository
 import io.github.aedev.flow.di.ApplicationScope
@@ -36,6 +37,7 @@ class YouTubeAccountSync
         private val pendingWrites: PendingWrites,
         private val progress: WatchProgressSync,
         private val premiumPlan: PremiumPlan,
+        private val tvOAuthClient: TvDeviceOAuthClient,
         @ApplicationScope private val scope: CoroutineScope,
     ) : AccountSync {
         private var lastRunMs = 0L
@@ -45,6 +47,7 @@ class YouTubeAccountSync
         private val foreground =
             object : DefaultLifecycleObserver {
                 override fun onStart(owner: LifecycleOwner) {
+                    scope.launch(PerformanceDispatcher.networkIO) { tvOAuthClient.ensureSyncedAndFresh() }
                     if (started) scope.launch(PerformanceDispatcher.networkIO) { pendingWrites.drain() }
                     val now = SystemClock.elapsedRealtime()
                     if (started && now - lastProgressMs >= PROGRESS_EVERY_MS) {
@@ -74,6 +77,7 @@ class YouTubeAccountSync
 
         override fun install() {
             premiumPlan.start()
+            scope.launch(PerformanceDispatcher.networkIO) { tvOAuthClient.ensureSyncedAndFresh() }
             ProcessLifecycleOwner.get().lifecycle.addObserver(foreground)
             scope.launch(PerformanceDispatcher.networkIO) {
                 follows.bellsTapped.collect { tap ->

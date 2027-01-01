@@ -188,6 +188,7 @@ class YouTubeAccounts
             watchLaterSync.clear()
             watchProgress.clear()
             tvOAuthTokenStore.clear()
+            io.github.aedev.flow.player.stream.MeeTubeAuthBridge.syncBearerAuth(null, null)
             playlistCache.trimMemory()
             clearLoginWebView()
         }

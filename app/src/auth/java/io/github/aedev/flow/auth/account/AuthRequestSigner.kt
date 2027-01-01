@@ -67,10 +67,15 @@ class AuthRequestSigner
             }
 
             if (call.clientName in TV_OAUTH_CLIENTS) {
-                val bearer = tvOAuthClient.currentAccessTokenIfFresh()
-                if (bearer != null) {
+                val creds = tvOAuthClient.currentCredentialsIfFresh()
+                if (creds != null) {
+                    val headers =
+                        buildMap {
+                            put("Authorization", "Bearer ${creds.accessToken}")
+                            creds.pageIdToken?.takeIf { it.isNotBlank() }?.let { put("X-Goog-Pageid", it) }
+                        }
                     return RequestCredentials(
-                        headers = mapOf("Authorization" to "Bearer $bearer"),
+                        headers = headers,
                         visitorData = "",
                         token = TV_OAUTH_TOKEN_MARKER,
                     )

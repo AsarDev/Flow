@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
 import io.github.aedev.flow.auth.account.YouTubeAccounts
+import io.github.aedev.flow.auth.oauth.TvDeviceOAuthClient
 import io.github.aedev.flow.auth.oauth.TvOAuthLoginActivity
 import io.github.aedev.flow.auth.oauth.TvOAuthTokenStore
 import io.github.aedev.flow.auth.session.SessionState
@@ -26,6 +27,7 @@ class YouTubeProfileEntry
     constructor(
         private val accounts: YouTubeAccounts,
         private val tvOAuthTokenStore: TvOAuthTokenStore,
+        private val tvOAuthClient: TvDeviceOAuthClient,
     ) : ProfileSheetEntry {
         @Composable
         override fun Row(
@@ -34,16 +36,22 @@ class YouTubeProfileEntry
         ) {
             LaunchedEffect(Unit) {
                 accounts.awaitRestored()
-                tvOAuthTokenStore.current()
+                if (tvOAuthTokenStore.current() != null) {
+                    tvOAuthClient.ensureSyncedAndFresh()
+                }
             }
             val context = LocalContext.current
             val state by accounts.state.collectAsStateWithLifecycle()
             val tvToken by tvOAuthTokenStore.token.collectAsStateWithLifecycle()
             val signedIn = state as? SessionState.Active
+            val tvSignedIn = signedIn == null && tvToken != null
+            val effectiveAvatar = signedIn?.session?.display?.avatarUrl ?: tvToken?.accountAvatarUrl
+            val hasActiveAccount = signedIn != null || tvSignedIn
             FlowNavRow(
                 title =
                     signedIn?.session?.display?.name
-                        ?: if (tvToken != null) {
+                        ?: tvToken?.accountName?.takeIf { it.isNotBlank() }
+                        ?: if (tvSignedIn) {
                             stringResource(R.string.auth_tv_oauth_connected_title)
                         } else {
                             stringResource(R.string.auth_sign_in_title)
@@ -63,8 +71,11 @@ class YouTubeProfileEntry
                             stringResource(R.string.auth_account_signed_out_by_youtube)
                         }
 
-                        tvToken != null -> {
-                            stringResource(R.string.auth_tv_oauth_connected_summary)
+                        tvSignedIn -> {
+                            tvToken?.accountHandle?.takeIf { it.isNotBlank() }?.let {
+                                stringResource(R.string.auth_account_handle, it)
+                            } ?: tvToken?.accountEmail?.takeIf { it.isNotBlank() }
+                                ?: stringResource(R.string.auth_tv_oauth_connected_summary)
                         }
 
                         else -> {
@@ -73,14 +84,19 @@ class YouTubeProfileEntry
                     },
                 leadingIcon =
                     Icons.AutoMirrored.Outlined.Login
-                        .takeIf { signedIn == null },
-                leadingContent = signedIn?.let { { AccountAvatar(it.session.display.avatarUrl, RowAvatarSize) } },
-                showChevron = signedIn != null,
+                        .takeIf { !hasActiveAccount },
+                leadingContent =
+                    if (hasActiveAccount && effectiveAvatar != null) {
+                        { AccountAvatar(effectiveAvatar, RowAvatarSize) }
+                    } else {
+                        null
+                    },
+                showChevron = hasActiveAccount,
                 shape = shape,
                 onClick = {
                     closeSheet()
                     val target =
-                        if (state == SessionState.SignedOut) {
+                        if (state == SessionState.SignedOut && tvToken == null) {
                             TvOAuthLoginActivity::class.java
                         } else {
                             YouTubeAccountActivity::class.java
@@ -92,9 +108,13 @@ class YouTubeProfileEntry
 
         @Composable
         override fun avatarUrl(): String? {
-            LaunchedEffect(Unit) { accounts.awaitRestored() }
+            LaunchedEffect(Unit) {
+                accounts.awaitRestored()
+                tvOAuthTokenStore.current()
+            }
             val state by accounts.state.collectAsStateWithLifecycle()
-            return (state as? SessionState.Active)?.session?.display?.avatarUrl
+            val tvToken by tvOAuthTokenStore.token.collectAsStateWithLifecycle()
+            return (state as? SessionState.Active)?.session?.display?.avatarUrl ?: tvToken?.accountAvatarUrl
         }
     }
 

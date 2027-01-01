@@ -48,6 +48,8 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.auth.account.AccountPlan
 import io.github.aedev.flow.auth.account.ChannelChoice
 import io.github.aedev.flow.auth.account.SignOutState
+import io.github.aedev.flow.auth.oauth.StoredTvOAuthToken
+import io.github.aedev.flow.auth.oauth.TvOAuthAccountInfo
 import io.github.aedev.flow.auth.session.AccountSession
 import io.github.aedev.flow.auth.session.SessionState
 import io.github.aedev.flow.auth.sync.ImportResult
@@ -61,6 +63,7 @@ import io.github.aedev.flow.ui.components.shared.FlowSwitchRow
 internal fun YouTubeAccountScreen(
     viewModel: YouTubeAccountViewModel,
     state: SessionState,
+    tvToken: StoredTvOAuthToken?,
     onBack: () -> Unit,
     onSignInAgain: () -> Unit,
 ) {
@@ -68,7 +71,12 @@ internal fun YouTubeAccountScreen(
         when (state) {
             is SessionState.Active -> state.session
             is SessionState.Expired -> state.session
-            SessionState.SignedOut -> return
+            SessionState.SignedOut -> {
+                if (tvToken != null) {
+                    TvOAuthAccountPage(viewModel = viewModel, tvToken = tvToken, onBack = onBack)
+                }
+                return
+            }
         }
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
@@ -322,6 +330,111 @@ private fun ChannelSwitcherChevron(menuOpen: Boolean) {
                 contentDescription = stringResource(R.string.auth_channel_title),
                 modifier = Modifier.size(ChevronSize).graphicsLayer { rotationZ = turn },
             )
+        }
+    }
+}
+
+@Composable
+private fun TvOAuthAccountPage(
+    viewModel: YouTubeAccountViewModel,
+    tvToken: StoredTvOAuthToken,
+    onBack: () -> Unit,
+) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+    LaunchedEffect(viewModel) {
+        viewModel.channelMessages.collect { snackbarHostState.showSnackbar(resources.getString(it)) }
+    }
+    val channels by viewModel.tvChannels.collectAsStateWithLifecycle()
+    val loadingChannels by viewModel.loadingChannels.collectAsStateWithLifecycle()
+    SettingsPage(
+        title = stringResource(R.string.auth_account_title),
+        onBack = onBack,
+        snackbarHostState = snackbarHostState,
+        modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+    ) {
+        item("auth.tv.account.card") {
+            Box {
+                Card(
+                    onClick = viewModel::loadTvChannels,
+                    enabled = !loadingChannels,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    colors =
+                        CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            disabledContentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(CardPadding),
+                        horizontalArrangement = Arrangement.spacedBy(CardGap),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AccountAvatar(tvToken.accountAvatarUrl, CardAvatarSize)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = tvToken.accountName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.auth_tv_oauth_connected_title),
+                                style = MaterialTheme.typography.titleLarge,
+                            )
+                            val subtitle =
+                                tvToken.accountHandle?.takeIf { it.isNotBlank() }?.let {
+                                    stringResource(R.string.auth_account_handle, it)
+                                } ?: tvToken.accountEmail?.takeIf { it.isNotBlank() }
+                                    ?: stringResource(R.string.auth_tv_oauth_connected_summary)
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (loadingChannels) {
+                            FlowSpinner(modifier = Modifier.size(SwitcherSize))
+                        } else {
+                            ChannelSwitcherChevron(menuOpen = channels != null)
+                        }
+                    }
+                }
+                DropdownMenu(
+                    expanded = channels != null,
+                    onDismissRequest = viewModel::dismissTvChannels,
+                    shape = MaterialTheme.shapes.large,
+                ) {
+                    channels.orEmpty().forEach { account ->
+                        DropdownMenuItem(
+                            text = {
+                                Column {
+                                    Text(account.name, style = MaterialTheme.typography.bodyLarge)
+                                    val detail = account.handle ?: account.email
+                                    detail?.let {
+                                        Text(
+                                            it,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            },
+                            leadingIcon = { AccountAvatar(account.avatarUrl, MenuAvatarSize) },
+                            trailingIcon = if (account.isSelected) ({ Icon(Icons.Rounded.Check, contentDescription = null) }) else null,
+                            onClick = { viewModel.switchTvChannel(account) },
+                        )
+                    }
+                }
+            }
+        }
+        group(key = "auth.tv.account.actions") {
+            row("auth.tv.account.sign_out") { shape ->
+                FlowNavRow(
+                    title = stringResource(R.string.auth_sign_out),
+                    leadingIcon = Icons.AutoMirrored.Outlined.Logout,
+                    showChevron = false,
+                    destructive = true,
+                    shape = shape,
+                    onClick = viewModel::signOutTvOAuth,
+                )
+            }
         }
     }
 }

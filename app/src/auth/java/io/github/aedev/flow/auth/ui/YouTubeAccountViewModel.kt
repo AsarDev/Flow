@@ -13,6 +13,9 @@ import io.github.aedev.flow.auth.account.SignOutState
 import io.github.aedev.flow.auth.account.YouTubeAccounts
 import io.github.aedev.flow.auth.account.accountKey
 import io.github.aedev.flow.auth.library.YouTubeLibrary
+import io.github.aedev.flow.auth.oauth.StoredTvOAuthToken
+import io.github.aedev.flow.auth.oauth.TvDeviceOAuthClient
+import io.github.aedev.flow.auth.oauth.TvOAuthAccountInfo
 import io.github.aedev.flow.auth.session.SessionState
 import io.github.aedev.flow.auth.sync.ImportResult
 import io.github.aedev.flow.auth.sync.SubscriptionImport
@@ -36,6 +39,7 @@ class YouTubeAccountViewModel
     @Inject
     constructor(
         private val accounts: YouTubeAccounts,
+        private val tvOAuthClient: TvDeviceOAuthClient,
         private val settings: AccountSettings,
         private val premiumPlan: PremiumPlan,
         private val subscriptionImport: SubscriptionImport,
@@ -43,6 +47,13 @@ class YouTubeAccountViewModel
         library: YouTubeLibrary,
     ) : ViewModel() {
         val state: StateFlow<SessionState> = accounts.state
+        val tvToken: StateFlow<StoredTvOAuthToken?> = tvOAuthClient.tokenState
+
+        init {
+            if (tvOAuthClient.isSignedIn) {
+                viewModelScope.launch { tvOAuthClient.ensureSyncedAndFresh() }
+            }
+        }
 
         val mirrorActions: StateFlow<Boolean> =
             settings.mirrorActions.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
@@ -130,9 +141,40 @@ class YouTubeAccountViewModel
             viewModelScope.launch { settings.setKeepPlaylists(enabled) }
         }
 
+        private val _tvChannels = MutableStateFlow<List<TvOAuthAccountInfo>?>(null)
+        val tvChannels: StateFlow<List<TvOAuthAccountInfo>?> = _tvChannels.asStateFlow()
+
+        fun loadTvChannels() {
+            if (_loadingChannels.value) return
+            _loadingChannels.value = true
+            viewModelScope.launch {
+                val list = tvOAuthClient.fetchAccounts()
+                _loadingChannels.value = false
+                when {
+                    list == null -> channelErrors.send(R.string.auth_channel_failed)
+                    list.size < 2 -> channelErrors.send(R.string.auth_channel_only_one)
+                    else -> _tvChannels.value = list
+                }
+            }
+        }
+
+        fun dismissTvChannels() {
+            _tvChannels.value = null
+        }
+
+        fun switchTvChannel(account: TvOAuthAccountInfo) {
+            _tvChannels.value = null
+            if (account.isSelected) return
+            tvOAuthClient.selectAccount(account)
+        }
+
         val signOutState: StateFlow<SignOutState> = signOut.state
 
         fun signOut() = signOut.start()
+
+        fun signOutTvOAuth() {
+            tvOAuthClient.signOut()
+        }
 
         fun signOutAnyway() = signOut.signOutAnyway()
 

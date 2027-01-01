@@ -1,9 +1,12 @@
 package io.github.aedev.flow.auth.oauth
 
 import com.liskovsoft.youtubeapi.app.AppService
+import com.liskovsoft.youtubeapi.auth.V2.AuthService
 import com.liskovsoft.youtubeapi.service.internal.MediaServiceData
+import io.github.aedev.flow.player.stream.MeeTubeAuthBridge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -46,10 +49,13 @@ class TvDeviceOAuthClient
         @Volatile
         private var cachedCredentials: TvClientCredentials? = null
 
+        val tokenState: StateFlow<StoredTvOAuthToken?> get() = tokenStore.token
+
         val isSignedIn: Boolean get() = tokenStore.current() != null
 
         fun signOut() {
             tokenStore.clear()
+            MeeTubeAuthBridge.syncBearerAuth(null, null)
         }
 
         suspend fun requestDeviceCode(): Result<Pair<TvClientCredentials, DeviceCodeResponse>> =
@@ -117,15 +123,16 @@ class TvDeviceOAuthClient
                                     val accessToken = token?.accessToken?.takeIf { it.isNotBlank() }
                                     if (token != null && accessToken != null) {
                                         val nowSec = System.currentTimeMillis() / 1000L
-                                        tokenStore.save(
+                                        val stored =
                                             StoredTvOAuthToken(
                                                 accessToken = accessToken,
                                                 refreshToken = token.refreshToken.orEmpty(),
                                                 expiresAtEpochSeconds = nowSec + token.expiresInSeconds,
                                                 clientId = credentials.clientId,
                                                 clientSecret = credentials.clientSecret,
-                                            ),
-                                        )
+                                            )
+                                        tokenStore.save(stored)
+                                        syncToMeeTubeEngine(stored)
                                         TvOAuthFlowState.SignedIn
                                     } else {
                                         when (token?.error) {
@@ -168,17 +175,122 @@ class TvDeviceOAuthClient
          * Returns a valid access token for Bearer auth on InnerTube TV requests.
          * Uses the cached token synchronously when still fresh; refreshes on-demand when expired.
          */
-        fun currentAccessTokenIfFresh(): String? {
+        fun currentCredentialsIfFresh(): StoredTvOAuthToken? {
             val stored = tokenStore.current() ?: return null
             val nowSec = System.currentTimeMillis() / 1000L
-            return if (!stored.isExpired(nowSec)) stored.accessToken else null
+            return if (!stored.isExpired(nowSec)) stored else null
+        }
+
+        fun currentAccessTokenIfFresh(): String? = currentCredentialsIfFresh()?.accessToken
+
+        /**
+         * Ensures the persisted TV OAuth token is fresh, synced into MeeTube's
+         * `RetrofitOkHttpHelper` auth headers, and enriched with account name/handle/avatar/pageId
+         * via `MediaServiceCore`'s `AuthService.getAccounts()`.
+         */
+        suspend fun ensureSyncedAndFresh(): StoredTvOAuthToken? =
+            withContext(Dispatchers.IO) {
+                val initial = tokenStore.current() ?: run {
+                    MeeTubeAuthBridge.syncBearerAuth(null, null)
+                    return@withContext null
+                }
+                val freshToken =
+                    if (initial.isExpired(System.currentTimeMillis() / 1000L, skewSeconds = 300L)) {
+                        refreshIfNeeded() ?: return@withContext null
+                        tokenStore.current() ?: return@withContext null
+                    } else {
+                        initial
+                    }
+                syncToMeeTubeEngine(freshToken)
+                if (freshToken.accountName.isNullOrBlank()) {
+                    val accounts = fetchAccounts()
+                    val selected = accounts?.firstOrNull { it.isSelected } ?: accounts?.firstOrNull()
+                    if (selected != null) {
+                        val updated =
+                            freshToken.copy(
+                                accountName = selected.name,
+                                accountHandle = selected.handle,
+                                accountEmail = selected.email,
+                                accountAvatarUrl = selected.avatarUrl,
+                                pageIdToken = selected.pageIdToken,
+                            )
+                        tokenStore.save(updated)
+                        syncToMeeTubeEngine(updated)
+                        return@withContext updated
+                    }
+                }
+                freshToken
+            }
+
+        /** Fetches the signed-in Google account and any brand channels using MeeTube's AuthService. */
+        suspend fun fetchAccounts(): List<TvOAuthAccountInfo>? =
+            withContext(Dispatchers.IO) {
+                val stored = tokenStore.current() ?: return@withContext null
+                if (stored.isExpired(System.currentTimeMillis() / 1000L)) {
+                    refreshIfNeeded() ?: return@withContext null
+                }
+                val current = tokenStore.current() ?: return@withContext null
+                syncToMeeTubeEngine(current)
+                val rawAccounts =
+                    runCatching { AuthService.instance().accounts }.getOrNull() ?: return@withContext null
+                rawAccounts
+                    .filter { !it.isDisabled }
+                    .mapNotNull { account ->
+                        val name = account.name?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                        val avatar =
+                            account.thumbnails
+                                ?.maxByOrNull { it.width }
+                                ?.url
+                                ?.takeIf { it.isNotBlank() }
+                        val pageId = account.pageIdToken?.takeIf { it.isNotBlank() }
+                        val selected =
+                            if (!current.pageIdToken.isNullOrBlank()) {
+                                pageId == current.pageIdToken
+                            } else {
+                                account.isSelected
+                            }
+                        TvOAuthAccountInfo(
+                            name = name,
+                            handle = account.channelName?.takeIf { it.isNotBlank() },
+                            email = account.email?.takeIf { it.isNotBlank() },
+                            avatarUrl = avatar,
+                            pageIdToken = pageId,
+                            isSelected = selected,
+                        )
+                    }.ifEmpty { null }
+            }
+
+        /** Switches the active TV OAuth brand account/channel and re-syncs MeeTube headers. */
+        fun selectAccount(account: TvOAuthAccountInfo) {
+            val stored = tokenStore.current() ?: return
+            val updated =
+                stored.copy(
+                    accountName = account.name,
+                    accountHandle = account.handle,
+                    accountEmail = account.email,
+                    accountAvatarUrl = account.avatarUrl,
+                    pageIdToken = account.pageIdToken,
+                )
+            tokenStore.save(updated)
+            syncToMeeTubeEngine(updated)
+        }
+
+        private fun syncToMeeTubeEngine(token: StoredTvOAuthToken?) {
+            if (token == null || token.accessToken.isBlank()) {
+                MeeTubeAuthBridge.syncBearerAuth(null, null)
+            } else {
+                MeeTubeAuthBridge.syncBearerAuth("Bearer ${token.accessToken}", token.pageIdToken)
+            }
         }
 
         suspend fun refreshIfNeeded(): String? =
             refreshMutex.withLock {
                 val stored = tokenStore.current() ?: return null
                 val nowSec = System.currentTimeMillis() / 1000L
-                if (!stored.isExpired(nowSec)) return stored.accessToken
+                if (!stored.isExpired(nowSec)) {
+                    syncToMeeTubeEngine(stored)
+                    return stored.accessToken
+                }
                 if (stored.refreshToken.isBlank()) return null
                 withContext(Dispatchers.IO) {
                     val payload =
@@ -199,7 +311,10 @@ class TvDeviceOAuthClient
                     try {
                         httpClient.newCall(request).execute().use { response ->
                             if (!response.isSuccessful) {
-                                if (response.code == 400 || response.code == 401) tokenStore.clear()
+                                if (response.code == 400 || response.code == 401) {
+                                    tokenStore.clear()
+                                    MeeTubeAuthBridge.syncBearerAuth(null, null)
+                                }
                                 return@withContext null
                             }
                             val refreshed =
@@ -213,6 +328,7 @@ class TvDeviceOAuthClient
                                     expiresAtEpochSeconds = (System.currentTimeMillis() / 1000L) + refreshed.expiresInSeconds,
                                 )
                             tokenStore.save(updated)
+                            syncToMeeTubeEngine(updated)
                             updated.accessToken
                         }
                     } catch (_: IOException) {

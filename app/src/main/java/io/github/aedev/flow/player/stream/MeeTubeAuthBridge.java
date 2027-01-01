@@ -14,10 +14,10 @@ import java.util.Map;
  * Written in Java because {@code RetrofitOkHttpHelper} is {@code internal} in {@code :youtubeapi}
  * while its {@code @JvmStatic} {@code getAuthHeaders()} accessor is public on the JVM.
  */
-final class MeeTubeAuthBridge {
+public final class MeeTubeAuthBridge {
     private MeeTubeAuthBridge() {}
 
-    static void syncBearerAuth(@Nullable String authorizationHeader, @Nullable String pageId) {
+    public static void syncBearerAuth(@Nullable String authorizationHeader, @Nullable String pageId) {
         Map<String, String> headers = RetrofitOkHttpHelper.getAuthHeaders();
         if (authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
             headers.put("Authorization", authorizationHeader);

@@ -21,6 +21,14 @@ dependencyResolutionManagement {
             name = "MavenCentralGoogleMirror"
             url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
         }
+        exclusiveContent {
+            forRepository {
+                maven { url = uri("https://jitpack.io") }
+            }
+            filter {
+                includeGroup("com.github.MetrolistGroup.quackjs")
+            }
+        }
         mavenCentral()
         maven { url = uri("https://jitpack.io") }
     }

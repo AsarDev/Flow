@@ -42,14 +42,28 @@ data class StoredTvOAuthToken(
     val expiresAtEpochSeconds: Long,
     val clientId: String,
     val clientSecret: String,
+    val accountName: String? = null,
+    val accountHandle: String? = null,
+    val accountEmail: String? = null,
+    val accountAvatarUrl: String? = null,
+    val pageIdToken: String? = null,
 ) {
     fun isExpired(
         nowEpochSeconds: Long,
         skewSeconds: Long = 60L,
     ): Boolean = nowEpochSeconds + skewSeconds >= expiresAtEpochSeconds
 
-    override fun toString(): String = "StoredTvOAuthToken(expiresAt=$expiresAtEpochSeconds)"
+    override fun toString(): String = "StoredTvOAuthToken(expiresAt=$expiresAtEpochSeconds, hasProfile=${accountName != null})"
 }
+
+data class TvOAuthAccountInfo(
+    val name: String,
+    val handle: String?,
+    val email: String?,
+    val avatarUrl: String?,
+    val pageIdToken: String?,
+    val isSelected: Boolean,
+)
 
 sealed interface TvOAuthFlowState {
     data object RequestingCode : TvOAuthFlowState

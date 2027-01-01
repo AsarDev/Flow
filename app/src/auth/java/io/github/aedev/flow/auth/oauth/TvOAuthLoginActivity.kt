@@ -120,10 +120,13 @@ class TvOAuthLoginActivity : ComponentActivity() {
                         verificationUrl = buildPrefilledUrl(deviceCode.verificationUrl, deviceCode.userCode),
                     )
                 val finalState = oauthClient.pollForToken(creds, deviceCode)
-                flowState = finalState
                 if (finalState == TvOAuthFlowState.SignedIn) {
+                    oauthClient.ensureSyncedAndFresh()
+                    flowState = finalState
                     Toast.makeText(this@TvOAuthLoginActivity, R.string.auth_tv_oauth_signed_in, Toast.LENGTH_SHORT).show()
                     finish()
+                } else {
+                    flowState = finalState
                 }
             }
     }
@@ -332,6 +335,8 @@ private fun TvOAuthInAppBrowser(
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 settings.databaseEnabled = true
+                settings.useWideViewPort = true
+                settings.loadWithOverviewMode = true
                 CookieManager.getInstance().setAcceptCookie(true)
                 CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                 webChromeClient = WebChromeClient()
@@ -352,12 +357,23 @@ private fun TvOAuthInAppBrowser(
                                     """
                                     (function() {
                                       var code = '$safeCode';
-                                      var input = document.querySelector('input[name="user_code"], input#user_code, input[type="text"]');
-                                      if (input && !input.value) {
-                                        input.focus();
-                                        input.value = code;
-                                        input.dispatchEvent(new Event('input', { bubbles: true }));
-                                        input.dispatchEvent(new Event('change', { bubbles: true }));
+                                      var attempts = 0;
+                                      function tryFill() {
+                                        var input = document.querySelector('input[name="user_code"], input#user_code, input[type="text"]');
+                                        if (input && !input.value) {
+                                          input.focus();
+                                          input.value = code;
+                                          input.dispatchEvent(new Event('input', { bubbles: true }));
+                                          input.dispatchEvent(new Event('change', { bubbles: true }));
+                                          return true;
+                                        }
+                                        return !!(input && input.value);
+                                      }
+                                      if (!tryFill()) {
+                                        var timer = setInterval(function() {
+                                          attempts++;
+                                          if (tryFill() || attempts >= 20) clearInterval(timer);
+                                        }, 250);
                                       }
                                     })();
                                     """.trimIndent()
