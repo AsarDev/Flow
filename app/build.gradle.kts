@@ -60,7 +60,7 @@ android {
         applicationId = "com.asardev.flow.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 22
+        versionCode = 23
         versionName = "3.1.0"
 
         buildConfigField("int", "NIGHTLY_RUN", "0")
@@ -99,7 +99,8 @@ android {
     productFlavors {
         create("github") {
             dimension = "version"
-            buildConfigField("Boolean", "UPDATER_ENABLED", "true")
+            isDefault = true
+            buildConfigField("Boolean", "UPDATER_ENABLED", "false")
             buildConfigField("String", "UPDATE_APK_PREFIX", "\"flow\"")
             buildConfigField("String", "DISCORD_APPLICATION_ID", "\"1526515771021328514\"")
         }
@@ -107,14 +108,6 @@ android {
             dimension = "version"
             buildConfigField("Boolean", "UPDATER_ENABLED", "false")
             buildConfigField("String", "UPDATE_APK_PREFIX", "\"flow-foss\"")
-        }
-        // Signed-in YouTube as the primary single app build (com.asardev.flow.app).
-        create("auth") {
-            dimension = "version"
-            isDefault = true
-            buildConfigField("Boolean", "UPDATER_ENABLED", "false")
-            buildConfigField("String", "UPDATE_APK_PREFIX", "\"flow\"")
-            buildConfigField("String", "DISCORD_APPLICATION_ID", "\"1526515771021328514\"")
         }
     }
 
@@ -206,12 +199,6 @@ android {
 
     sourceSets {
         getByName("androidTest").assets.directories.add("$projectDir/schemas")
-        // auth ships github's updater and Discord as they are, rather than a copy of them. Its manifest repeats
-        // github's entries for them; AuthManifestTest keeps the two in step.
-        getByName("auth") {
-            kotlin.directories.add("$projectDir/src/github/java")
-        }
-        getByName("testAuth").kotlin.directories.add("$projectDir/src/testGithub/java")
     }
 
     compileOptions {
@@ -342,7 +329,6 @@ composeCompiler {
 dependencies {
     // --- Core Android ---
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.browser)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigationevent)
@@ -378,7 +364,7 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation("androidx.palette:palette-ktx:1.0.0")
 
-    "authImplementation"(project(":auth:android"))
+    // --- Core dependencies ---
 
     // --- Dependency Injection ---
     implementation(libs.hilt.android)

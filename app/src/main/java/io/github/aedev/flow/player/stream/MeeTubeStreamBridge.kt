@@ -4,8 +4,6 @@ import android.util.Log
 import com.liskovsoft.mediaserviceinterfaces.data.MediaFormat
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemFormatInfo
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager
-import io.github.aedev.flow.innertube.SignableCall
-import io.github.aedev.flow.innertube.YouTube
 import io.github.aedev.flow.innertube.models.ResponseContext
 import io.github.aedev.flow.innertube.models.YouTubeClient
 import io.github.aedev.flow.innertube.models.response.PlayerResponse
@@ -31,7 +29,6 @@ internal object MeeTubeStreamBridge {
         failureReasons: MutableList<String>? = null,
     ): InnerTubeVideoStreamExtractor.VideoExtractionResult? =
         withContext(Dispatchers.IO) {
-            val signedIn = syncAccountAuth()
             val formatInfo =
                 withTimeoutOrNull(RESOLVE_TIMEOUT_MS) {
                     try {
@@ -47,38 +44,17 @@ internal object MeeTubeStreamBridge {
                     return@withContext null
                 }
 
-            mapToExtractionResult(videoId, formatInfo, signedIn)?.also {
+            mapToExtractionResult(videoId, formatInfo, signedIn = false)?.also {
                 Log.w(
                     TAG,
-                    "Extraction OK for $videoId via MeeTube engine (auth=$signedIn, live=${it.isLive}, v=${it.videoFormats.size}, a=${it.audioFormats.size}, hls=${it.liveHlsUrl != null}, dash=${it.liveDashUrl != null})",
+                    "Extraction OK for $videoId via MeeTube engine (live=${it.isLive}, v=${it.videoFormats.size}, a=${it.audioFormats.size}, hls=${it.liveHlsUrl != null}, dash=${it.liveDashUrl != null})",
                 )
-                PlayerDiagnostics.logWarning(TAG, "extract OK $videoId via MeeTube auth=$signedIn live=${it.isLive}")
+                PlayerDiagnostics.logWarning(TAG, "extract OK $videoId via MeeTube live=${it.isLive}")
             } ?: run {
                 failureReasons?.add("MeeTube: no playable formats")
                 null
             }
         }
-
-    private fun syncAccountAuth(): Boolean {
-        val signer = YouTube.requestSigner
-        if (signer == null || !signer.hasAccount()) {
-            MeeTubeAuthBridge.syncBearerAuth(null, null)
-            return false
-        }
-        val creds =
-            signer.sign(
-                SignableCall(
-                    clientName = "TVHTML5",
-                    host = "www.youtube.com",
-                    endpoint = "player",
-                    personal = true,
-                ),
-            )
-        val authHeader = creds?.headers?.get("Authorization")
-        val pageId = creds?.headers?.get("X-Goog-Pageid")
-        MeeTubeAuthBridge.syncBearerAuth(authHeader, pageId)
-        return authHeader?.startsWith("Bearer ") == true
-    }
 
     private fun mapToExtractionResult(
         videoId: String,
