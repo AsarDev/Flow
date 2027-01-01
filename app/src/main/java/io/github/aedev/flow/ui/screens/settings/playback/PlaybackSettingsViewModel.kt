@@ -119,6 +119,7 @@ class PlaybackSettingsViewModel
         val musicNotificationButtons = preferences.musicNotificationButtons.asState(NotificationButtonPair.musicDefault())
 
         val autoPip = preferences.autoPipEnabled.asState(true)
+        val pipSeekButtons = preferences.pipSeekButtons.asState(false)
         val continueWatchingMiniPlayer = preferences.miniPlayerContinueWatchingEnabled.asState(true)
         val minimizeToAudioBar = preferences.minimizeToAudioBar.asState(false)
         val audioBarTap = preferences.audioBarTap.asState(AudioBarTap.SOUND_ONLY_PLAYER)
@@ -354,6 +355,8 @@ class PlaybackSettingsViewModel
 
         fun setAutoPip(value: Boolean) = write { preferences.setAutoPipEnabled(value) }
 
+        fun setPipSeekButtons(value: Boolean) = write { preferences.setPipSeekButtons(value) }
+
         fun setContinueWatchingMiniPlayer(value: Boolean) = write { preferences.setMiniPlayerContinueWatchingEnabled(value) }
 
         fun setMinimizeToAudioBar(value: Boolean) = write { preferences.setMinimizeToAudioBar(value) }
@@ -492,6 +495,7 @@ class PlaybackSettingsViewModel
 /** The stored values of the Shorts playback mode preference. */
 object ShortsPlaybackModes {
     const val LOOP = "loop"
+    const val PLAY_ONCE = "play_once"
     const val AUTO_NEXT = "auto_next"
     const val AUTO_INTERVAL = "auto_interval"
 }

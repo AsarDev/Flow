@@ -38,6 +38,8 @@ import io.github.aedev.flow.ui.components.music.common.rememberMusicCollectionCo
 import io.github.aedev.flow.ui.components.music.sheet.LocalMusicMenus
 import io.github.aedev.flow.ui.components.music.sheet.musicCollectionShareUrl
 import io.github.aedev.flow.ui.components.music.sheet.toCollectionActionItem
+import io.github.aedev.flow.ui.components.shared.AccountRefreshBox
+import io.github.aedev.flow.ui.components.shared.DpadAccountRefreshAction
 import io.github.aedev.flow.ui.components.shared.FlowSelectionToolbar
 import io.github.aedev.flow.ui.components.shared.FlowSidePanes
 import io.github.aedev.flow.ui.components.shared.FlowSortChip
@@ -255,6 +257,7 @@ private fun CollectionContent(
     val showTitle by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
 
     MaterialTheme(colorScheme = rememberMusicCollectionColorScheme(headerState.artworkUrl)) {
+        val refreshOwn: (suspend () -> Unit)? = if (state.isAccountOwn) viewModel::refreshOwn else null
         Scaffold(
             modifier = Modifier.reachUnderStatusBar(),
             topBar = {
@@ -280,13 +283,14 @@ private fun CollectionContent(
                                 selectedKeys =
                                     if (selected.orEmpty().containsAll(keys)) selected.orEmpty() - keys else selected.orEmpty() + keys
                             },
+                            refresh = { DpadAccountRefreshAction(state.accountLists, onRefresh = refreshOwn) },
                         ),
                 )
             },
             contentWindowInsets = WindowInsets(0.dp),
             containerColor = MaterialTheme.colorScheme.background,
         ) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding)) {
+            AccountRefreshBox(state.accountLists, Modifier.fillMaxSize().padding(padding), onRefresh = refreshOwn) {
                 val toggle: (String) -> Unit = { key -> selectedKeys = selected.orEmpty().let { if (key in it) it - key else it + key } }
                 val list: @Composable (header: (@Composable () -> Unit)?) -> Unit = { header ->
                     MusicCollectionList(

@@ -41,9 +41,11 @@ class DownloadStreamPolicyTest {
         fps: Int? = 30,
         hdr: Boolean = false,
         url: String? = "https://example.invalid/$itag",
+        durationMs: Long? = null,
     ) = format(
         itag = itag,
         mimeType = mimeType,
+        durationMs = durationMs,
         bitrate = 1_000_000,
         width = width,
         height = height,
@@ -66,6 +68,7 @@ class DownloadStreamPolicyTest {
         audioTrack: Format.AudioTrack? = null,
         isDrc: Boolean? = null,
         colorInfo: Format.ColorInfo? = null,
+        durationMs: Long? = null,
     ) = Format(
         itag = itag,
         url = url,
@@ -79,7 +82,7 @@ class DownloadStreamPolicyTest {
         qualityLabel = qualityLabel,
         averageBitrate = averageBitrate,
         audioQuality = null,
-        approxDurationMs = null,
+        approxDurationMs = durationMs?.toString(),
         audioSampleRate = null,
         audioChannels = null,
         loudnessDb = null,
@@ -100,7 +103,37 @@ class DownloadStreamPolicyTest {
     private fun ladder(
         vararg formats: Format,
         sdk: Int = 35,
-    ) = DownloadStreamPolicy.buildDownloadVideoFormats(formats.toList(), sdk)
+        heapMb: Long = 256,
+    ) = DownloadStreamPolicy.buildDownloadVideoFormats(formats.toList(), sdk, heapMb * 1024 * 1024)
+
+    private fun codecsOfLongVideo(
+        hours: Double,
+        sdk: Int = 35,
+        heapMb: Long = 256,
+    ): List<String> {
+        val length = (hours * 3_600_000).toLong()
+        return ladder(
+            video(136, "video/mp4; codecs=\"avc1.64001f\"", 720, durationMs = length),
+            video(247, "video/webm; codecs=\"vp9\"", 720, durationMs = length),
+            video(398, "video/mp4; codecs=\"av01.0.05M.08\"", 720, durationMs = length),
+            sdk = sdk,
+            heapMb = heapMb,
+        ).map(DownloadStreamPolicy::videoCodecKey)
+    }
+
+    @Test
+    fun `a video too long for Media3's writer offers only codecs Android's own writer takes`() {
+        assertThat(codecsOfLongVideo(hours = 9.17)).containsExactly("h264", "av1").inOrder()
+        assertThat(codecsOfLongVideo(hours = 9.17, sdk = 33)).containsExactly("h264")
+        assertThat(codecsOfLongVideo(hours = 3.0)).containsExactly("vp9", "h264", "av1").inOrder()
+        assertThat(codecsOfLongVideo(hours = 9.17, heapMb = 1024)).contains("vp9")
+    }
+
+    @Test
+    fun `a very long video that comes only in vp9 still offers it`() {
+        val only = video(247, "video/webm; codecs=\"vp9\"", 720, durationMs = 33_000_000)
+        assertThat(ladder(only)).containsExactly(only)
+    }
 
     @Test
     fun `before Android 12 h264 leads each resolution, and a resolution without it keeps vp9`() {
@@ -269,6 +302,33 @@ class DownloadStreamPolicyTest {
 
         assertThat(choices).containsExactly(en, ar).inOrder()
         assertThat(DownloadStreamPolicy.audioTrackChoices(listOf(audio(140, bitrate = 128_000), audio(139, bitrate = 48_000)))).hasSize(1)
+    }
+
+    @Test
+    fun `a video's audio is offered in the qualities its own track has, best first`() {
+        val en = audio(140, averageBitrate = 129_477, trackId = "en.4", trackName = "English original")
+        val enLow = audio(139, averageBitrate = 48_000, trackId = "en.4", trackName = "English original")
+        val ar = audio(140, averageBitrate = 129_483, trackId = "ar.3", trackName = "Arabic")
+        val arLow = audio(139, averageBitrate = 48_000, trackId = "ar.3", trackName = "Arabic")
+        val opus = audio(251, mimeType = OPUS, bitrate = 160_000, trackId = "en.4", trackName = "English original")
+        val streams = listOf(arLow, opus, ar, enLow, en)
+
+        assertThat(DownloadStreamPolicy.audioQualityChoices(streams, enLow)).containsExactly(en, enLow).inOrder()
+        assertThat(DownloadStreamPolicy.audioQualityChoices(streams, null)).isEmpty()
+        assertThat(DownloadStreamPolicy.audioQualityChoices(listOf(en), en)).hasSize(1)
+    }
+
+    @Test
+    fun `switching language keeps the audio quality chosen`() {
+        val en = audio(140, averageBitrate = 129_477, trackId = "en.4", trackName = "English original")
+        val enLow = audio(139, averageBitrate = 48_000, trackId = "en.4", trackName = "English original")
+        val ar = audio(140, averageBitrate = 129_483, trackId = "ar.3", trackName = "Arabic")
+        val arLow = audio(139, averageBitrate = 48_000, trackId = "ar.3", trackName = "Arabic")
+        val streams = listOf(en, enLow, ar, arLow)
+
+        assertThat(DownloadStreamPolicy.sameQualityIn(streams, track = ar, current = enLow)).isEqualTo(arLow)
+        assertThat(DownloadStreamPolicy.sameQualityIn(streams, track = ar, current = en)).isEqualTo(ar)
+        assertThat(DownloadStreamPolicy.sameQualityIn(listOf(en, enLow, ar), track = ar, current = enLow)).isEqualTo(ar)
     }
 
     @Test

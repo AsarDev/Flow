@@ -44,6 +44,8 @@ import io.github.aedev.flow.ui.components.library.PlaylistHeaderPane
 import io.github.aedev.flow.ui.components.library.PlaylistSearchBar
 import io.github.aedev.flow.ui.components.library.PlaylistSortChip
 import io.github.aedev.flow.ui.components.library.PlaylistSortOrder
+import io.github.aedev.flow.ui.components.shared.AccountRefreshBox
+import io.github.aedev.flow.ui.components.shared.DpadAccountRefreshAction
 import io.github.aedev.flow.ui.components.shared.FlowErrorState
 import io.github.aedev.flow.ui.components.shared.FlowGoneState
 import io.github.aedev.flow.ui.components.shared.FlowLoadingIndicator
@@ -263,11 +265,12 @@ fun PlaylistDetailScreen(
                     val shownIds = shownVideos.mapTo(HashSet()) { it.id }
                     toggleSelected(shownIds, !selectedIds.containsAll(shownIds))
                 },
+                refresh = { DpadAccountRefreshAction(uiState.accountLists, onRefresh = viewModel.refreshOwn(uiState)) },
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        AccountRefreshBox(uiState.accountLists, Modifier.fillMaxSize().padding(padding), onRefresh = viewModel.refreshOwn(uiState)) {
             when {
                 uiState.isLoading -> {
                     FlowLoadingIndicator()

@@ -2,6 +2,8 @@ package io.github.aedev.flow.data.video
 
 import android.os.Build
 import io.github.aedev.flow.data.local.MusicAudioQuality
+import io.github.aedev.flow.data.video.downloader.tags.PlatformMp4Writer
+import io.github.aedev.flow.data.video.downloader.tags.mergeHeapBytes
 import io.github.aedev.flow.innertube.models.response.PlayerResponse.StreamingData.Format
 import io.github.aedev.flow.player.stream.VideoCodecUtils
 import io.github.aedev.flow.player.stream.selectAudioVariants
@@ -57,6 +59,7 @@ object DownloadStreamPolicy {
     private const val AUDIO_MP4 = "audio/mp4"
     private const val AUDIO_WEBM = "audio/webm"
     private const val MEDIUM_BITRATE = 128_000
+    private const val AAC_FRAME_US = 23_220L
     private val VIDEO_CONTAINERS = setOf("video/mp4", "video/webm", "video/3gpp")
 
     /** Codecs the MP4 muxer takes only with AAC; the Matroska writer takes any audio. */
@@ -83,16 +86,20 @@ object DownloadStreamPolicy {
      * HDR), highest resolution first, [codecPriority] within a resolution, then SDR before
      * HDR and the higher frame rate first. Formats with no URL are dropped: selecting one can only
      * fail. So is av1 before Android 10, whose reader can't open YouTube's av1 file for the merge.
+     * A very long video keeps only the codecs [PlatformMp4Writer] takes, when it has one (#3134).
      */
     fun buildDownloadVideoFormats(
         formats: List<Format>,
         sdk: Int = Build.VERSION.SDK_INT,
+        heapBytes: Long = Runtime.getRuntime().maxMemory(),
     ): List<Format> {
         val priority = codecPriority(sdk)
         return formats
             .filter { videoCodecKey(it) != "av1" || readableByAndroid("av1", sdk) }
             .filter { !it.url.isNullOrBlank() && it.height != null && containerOf(it.mimeType) in VIDEO_CONTAINERS }
-            .distinctBy { listOf(videoHeight(it), videoCodecKey(it), it.fps ?: 0, isHdr(it)) }
+            .let { usable ->
+                usable.filter { !outgrowsMedia3(it, heapBytes) || PlatformMp4Writer.canWrite(videoCodecKey(it), sdk) }.ifEmpty { usable }
+            }.distinctBy { listOf(videoHeight(it), videoCodecKey(it), it.fps ?: 0, isHdr(it)) }
             .sortedWith(
                 compareByDescending<Format> { videoHeight(it) }
                     .thenBy { priority[videoCodecKey(it)] ?: UNRANKED_CODEC }
@@ -100,6 +107,12 @@ object DownloadStreamPolicy {
                     .thenByDescending { it.fps ?: 0 },
             )
     }
+
+    /** Half the heap, as the rest of the app has to fit beside the index. */
+    private fun outgrowsMedia3(
+        format: Format,
+        heapBytes: Long,
+    ): Boolean = mergeHeapBytes(format.approxDurationMs?.toLongOrNull() ?: 0L, format.fps ?: 0, AAC_FRAME_US) > heapBytes / 2
 
     private fun audioBitrate(format: Format): Int = format.averageBitrate ?: format.bitrate
 
@@ -185,6 +198,29 @@ object DownloadStreamPolicy {
         }
     }
 
+    /** What tells one audio track of a video from another, whatever its bitrate. */
+    private fun trackKey(format: Format): List<String> =
+        listOf(format.audioTrack?.id.orEmpty(), audioLocale(format)?.toLanguageTag().orEmpty(), format.isOriginal.toString())
+
+    /** The AAC copies [selected]'s track comes in, best first; a video usually has two, near 128 and 48 kbps. */
+    fun audioQualityChoices(
+        streams: List<Format>,
+        selected: Format?,
+    ): List<Format> {
+        val key = trackKey(selected ?: return emptyList())
+        return streams
+            .filter { isAacFormat(it) && trackKey(it) == key }
+            .sortedByDescending(::audioBitrate)
+            .distinctBy(::audioBitrateKbps)
+    }
+
+    /** [track] in the copy closest to [current]'s bitrate, so switching language keeps the quality chosen. */
+    fun sameQualityIn(
+        streams: List<Format>,
+        track: Format,
+        current: Format?,
+    ): Format = current?.let { audioQualityChoices(streams, track).minByOrNull { abs(audioBitrate(it) - audioBitrate(current)) } } ?: track
+
     /**
      * The tracks a video download can pair with: one entry per track, its best AAC, in
      * [buildDownloadAudioFormats] order so the original comes first. A video with one track gives one
@@ -193,7 +229,7 @@ object DownloadStreamPolicy {
     fun audioTrackChoices(streams: List<Format>): List<Format> =
         streams
             .filter(::isAacFormat)
-            .groupBy { listOf(it.audioTrack?.id.orEmpty(), audioLocale(it)?.toLanguageTag().orEmpty(), it.isOriginal.toString()) }
+            .groupBy(::trackKey)
             .values
             .map { track -> track.maxBy(::audioBitrate) }
 

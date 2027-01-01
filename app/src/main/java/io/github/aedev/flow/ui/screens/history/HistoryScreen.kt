@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import io.github.aedev.flow.R
+import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.local.VideoHistoryEntry
 import io.github.aedev.flow.data.music.model.MusicTrack
 import io.github.aedev.flow.data.shorts.queue.ShortsQueueSource
@@ -46,6 +47,8 @@ import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBarMenuItem
 import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBarOverflow
 import io.github.aedev.flow.ui.components.library.HistoryFilterRow
 import io.github.aedev.flow.ui.components.library.HistoryList
+import io.github.aedev.flow.ui.components.shared.AccountRefreshBox
+import io.github.aedev.flow.ui.components.shared.DpadAccountRefreshAction
 import io.github.aedev.flow.ui.components.shared.FlowAlertDialog
 import io.github.aedev.flow.ui.components.shared.FlowEmptyState
 import io.github.aedev.flow.ui.components.shared.FlowErrorState
@@ -53,6 +56,8 @@ import io.github.aedev.flow.ui.components.shared.FlowSearchField
 import kotlinx.coroutines.launch
 
 private val SearchFieldPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+
+private val HistoryAccountLists = setOf(AccountList.HISTORY, AccountList.MUSIC_HISTORY)
 
 @Composable
 fun HistoryScreen(
@@ -116,6 +121,7 @@ fun HistoryScreen(
                 title = stringResource(R.string.library_history_label),
                 onBack = onBackClick,
                 actions = {
+                    DpadAccountRefreshAction(HistoryAccountLists)
                     FlowTopBarOverflow(
                         items =
                             buildList {
@@ -183,15 +189,17 @@ fun HistoryScreen(
             val refresh = history.loadState.refresh
             when {
                 history.itemCount > 0 -> {
-                    HistoryList(
-                        pages = history,
-                        selectedFilter = contentFilter,
-                        onVideoClick = onVideoClick,
-                        onShortClick = { row, tapped -> onShortsQueue(viewModel.shortsRowSource(row, tapped)) },
-                        onMusicClick = onMusicClick,
-                        onRemove = onRemove,
-                        query = "$searchQuery|$contentFilter|$sortOrder|$yearFilter",
-                    )
+                    AccountRefreshBox(HistoryAccountLists) {
+                        HistoryList(
+                            pages = history,
+                            selectedFilter = contentFilter,
+                            onVideoClick = onVideoClick,
+                            onShortClick = { row, tapped -> onShortsQueue(viewModel.shortsRowSource(row, tapped)) },
+                            onMusicClick = onMusicClick,
+                            onRemove = onRemove,
+                            query = "$searchQuery|$contentFilter|$sortOrder|$yearFilter",
+                        )
+                    }
                 }
 
                 refresh is LoadState.Loading -> {
