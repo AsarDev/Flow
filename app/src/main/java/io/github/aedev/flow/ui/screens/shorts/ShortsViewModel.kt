@@ -81,6 +81,8 @@ class ShortsViewModel
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(ShortsUiState())
         val uiState: StateFlow<ShortsUiState> = _uiState.asStateFlow()
+        private val _requiresLogin = MutableStateFlow(false)
+        val requiresLogin: StateFlow<Boolean> = _requiresLogin.asStateFlow()
 
         private var queue: ShortsQueueController? = null
         private var loadedSource: ShortsQueueSource? = null
@@ -168,9 +170,6 @@ class ShortsViewModel
                 }
             } ?: run { _requiresLogin.value = true }
         }
-
-        private val _requiresLogin = MutableStateFlow(false)
-        val requiresLogin: StateFlow<Boolean> = _requiresLogin.asStateFlow()
 
         /** Mirrors the controller's state into [uiState], the single thing the screen observes. */
         private fun publishQueue() {
