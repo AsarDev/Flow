@@ -424,6 +424,7 @@ fun FlowApp(
             barLook =
                 bottomNavLook.copy(
                     style = NavBarStyle.STANDARD,
+                    labels = io.github.aedev.flow.data.local.NavBarLabels.ALWAYS,
                     scroll = NavBarScroll.SHRINK,
                     bounce = false,
                     iconPop = false,
@@ -448,20 +449,7 @@ fun FlowApp(
                     // Pages run under the bottom chrome and clear it themselves through LocalFlowBottomInsets.
                     contentWindowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 ) { paddingValues ->
-                    val layoutDirection = LocalLayoutDirection.current
-                    val contentPadding =
-                        if (
-                            isShortsPlayerRoute
-                        ) {
-                            PaddingValues(
-                                start = paddingValues.calculateStartPadding(layoutDirection),
-                                top = 0.dp,
-                                end = paddingValues.calculateEndPadding(layoutDirection),
-                                bottom = bottomInsets.systemBottom,
-                            )
-                        } else {
-                            paddingValues
-                        }
+                    val contentPadding = paddingValues
                     Box(
                         modifier =
                             Modifier

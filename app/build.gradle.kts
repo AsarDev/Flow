@@ -59,7 +59,7 @@ android {
         applicationId = "com.fusion.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 24
+        versionCode = 25
         versionName = "3.1.0"
 
         buildConfigField("int", "NIGHTLY_RUN", "0")
@@ -99,7 +99,7 @@ android {
         create("github") {
             dimension = "version"
             isDefault = true
-            buildConfigField("Boolean", "UPDATER_ENABLED", "false")
+            buildConfigField("Boolean", "UPDATER_ENABLED", "true")
             buildConfigField("String", "UPDATE_APK_PREFIX", "\"fusion\"")
             buildConfigField("String", "DISCORD_APPLICATION_ID", "\"1526515771021328514\"")
         }

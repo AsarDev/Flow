@@ -165,6 +165,12 @@ fun SettingsHost(
                             .background(bg)
                             .focusRequester(listFocus)
                             .dpadFocusGroup(),
+                    enterTransition =
+                        fadeIn(tween(220, easing = FastOutSlowInEasing)) +
+                            scaleIn(initialScale = 0.97f, animationSpec = tween(240, easing = FastOutSlowInEasing)),
+                    exitTransition =
+                        fadeOut(tween(200, easing = FastOutSlowInEasing)) +
+                            scaleOut(targetScale = 0.97f, animationSpec = tween(220, easing = FastOutSlowInEasing)),
                 ) {
                     SettingsHomeScreen(
                         selected = if (twoPane) current.destination.root else null,
@@ -192,6 +198,12 @@ fun SettingsHost(
                                     Modifier
                                 },
                             ),
+                    enterTransition =
+                        fadeIn(tween(240, easing = FastOutSlowInEasing)) +
+                            scaleIn(initialScale = 0.95f, animationSpec = tween(260, easing = FastOutSlowInEasing)),
+                    exitTransition =
+                        fadeOut(tween(220, easing = FastOutSlowInEasing)) +
+                            scaleOut(targetScale = 0.95f, animationSpec = tween(240, easing = FastOutSlowInEasing)),
                 ) {
                     // Registered after the scaffold's own Back, which would show the list, and before the pages' own.
                     BackHandler(enabled = returnsToCaller && stack.size <= 1, onBack = onExit)

@@ -378,9 +378,13 @@ fun VideoPlayerSurface(
                 modifier = Modifier.fillMaxSize().then(rememberPipSourceHintModifier(context as? Activity)),
             )
         }
-        if (firstFrameVideoId != video.id && video.thumbnailUrl.isNotBlank()) {
+        if (firstFrameVideoId != video.id) {
+            val posterUrl =
+                video.thumbnailUrl.ifBlank {
+                    "https://i.ytimg.com/vi/${video.id}/hqdefault.jpg"
+                }
             AsyncImage(
-                model = video.thumbnailUrl,
+                model = posterUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),

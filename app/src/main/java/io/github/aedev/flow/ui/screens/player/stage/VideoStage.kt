@@ -328,9 +328,13 @@ internal fun VideoStage(
             // Until this video's first frame, the box shows its thumbnail: the card it grew out of,
             // rather than black or the previous video's last frame. Sound only keeps it up for good.
             if (firstFrameVideoId != video.id || playerUiState.isBackgroundPlaybackMode) {
+                val posterUrl =
+                    video.thumbnailUrl.ifBlank {
+                        "https://i.ytimg.com/vi/${video.id}/hqdefault.jpg"
+                    }
                 VideoThumbnailImage(
                     videoId = video.id,
-                    model = video.thumbnailUrl,
+                    model = posterUrl,
                     contentDescription = null,
                     modifier =
                         Modifier.fillMaxSize().graphicsLayer {
