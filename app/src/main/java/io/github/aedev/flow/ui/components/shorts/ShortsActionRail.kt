@@ -7,6 +7,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,19 +17,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,24 +40,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.ui.components.shared.ChannelAvatarImage
-import io.github.aedev.flow.ui.components.videoplayer.controls.PlayerPillIconButton
 import io.github.aedev.flow.ui.theme.PlayerScrimContent
 import io.github.aedev.flow.ui.theme.PlayerScrimPanel
 
 private const val DISC_SPIN_MS = 4_000
-private val RailSpacing = 16.dp
-private val RailButtonSize = 44.dp
-private val RailIconSize = 24.dp
-private val RailLabelSpacing = 2.dp
-private val SoundDiscSize = 36.dp
-private val SoundDiscRim = 3.dp
+private val RailSpacing = 10.dp
+private val RailButtonSize = 40.dp
+private val RailIconSize = 26.dp
+private val RailLabelSpacing = 1.dp
+private val SoundThumbSize = 32.dp
+private val SoundThumbShape = RoundedCornerShape(8.dp)
+private val SoundThumbRim = 1.5.dp
 
-/** The column of actions down a reel's right edge. Labels are the caller's: a count, a name, or nothing. */
+/** The column of actions down a reel's right edge — sleek, borderless YouTube Shorts style. */
 @Composable
 internal fun ShortsActionRail(
     isLiked: Boolean,
@@ -78,7 +85,7 @@ internal fun ShortsActionRail(
         modifier = modifier,
     ) {
         ShortsRailAction(
-            icon = if (isLiked) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp,
+            icon = if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
             label = likeLabel,
             contentDescription = stringResource(R.string.action_like),
             contentColor = if (isLiked) MaterialTheme.colorScheme.primary else PlayerScrimContent,
@@ -128,16 +135,30 @@ private fun ShortsRailAction(
     contentColor: Color = PlayerScrimContent,
     haptic: HapticFeedbackType? = HapticFeedbackType.ContextClick,
 ) {
+    val hapticFeedback = LocalHapticFeedback.current
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        PlayerPillIconButton(
-            onClick = onClick,
-            icon = icon,
-            contentDescription = contentDescription,
-            buttonSize = RailButtonSize,
-            iconSize = RailIconSize,
-            contentColor = contentColor,
-            haptic = haptic,
-        )
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+                Modifier
+                    .size(RailButtonSize)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = ripple(bounded = false, radius = 22.dp, color = PlayerScrimContent),
+                        role = Role.Button,
+                        onClick = {
+                            if (haptic != null) hapticFeedback.performHapticFeedback(haptic)
+                            onClick()
+                        },
+                    ),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = contentColor,
+                modifier = Modifier.size(RailIconSize),
+            )
+        }
         if (label.isNotBlank()) {
             Spacer(modifier = Modifier.height(RailLabelSpacing))
             Text(
@@ -151,8 +172,8 @@ private fun ShortsRailAction(
 }
 
 /**
- * The channel's avatar as a record that turns while the reel plays. The transition is only
- * composed while it spins: a hidden or paused page must not own a running animation.
+ * The channel's avatar as a compact rounded-square sound thumbnail at the bottom-right corner,
+ * matching YouTube Shorts.
  */
 @Composable
 private fun ShortsSoundDisc(
@@ -163,9 +184,9 @@ private fun ShortsSoundDisc(
     Box(
         modifier =
             Modifier
-                .size(SoundDiscSize)
-                .background(PlayerScrimPanel, CircleShape)
-                .padding(SoundDiscRim),
+                .size(SoundThumbSize)
+                .background(PlayerScrimPanel, SoundThumbShape)
+                .padding(SoundThumbRim),
     ) {
         ChannelAvatarImage(
             url = avatarUrl,
@@ -173,7 +194,7 @@ private fun ShortsSoundDisc(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .clip(CircleShape)
+                    .clip(SoundThumbShape)
                     .then(if (spinning) spinningDiscModifier() else Modifier),
         )
     }

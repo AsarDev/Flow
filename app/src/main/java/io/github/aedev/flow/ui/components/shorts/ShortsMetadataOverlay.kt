@@ -52,7 +52,7 @@ import io.github.aedev.flow.ui.theme.PlayerScrimContent
 import io.github.aedev.flow.ui.theme.PlayerScrimPanel
 import io.github.aedev.flow.utils.YouTubeLink
 
-private val AvatarSize = 36.dp
+private val AvatarSize = 32.dp
 private val ChannelRowSpacing = 8.dp
 private val TitleSpacing = 8.dp
 private val MetadataSpacing = 2.dp
@@ -147,35 +147,20 @@ internal fun ShortsMetadataOverlay(
             }
         }
 
-        Spacer(modifier = Modifier.height(TitleSpacing))
+        Spacer(modifier = Modifier.height(6.dp))
 
         Text(
             text = short.title,
             style = MaterialTheme.typography.bodyMedium.copy(shadow = ShortsOverlayDefaults.TextShadow),
             color = PlayerScrimContent,
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.clickable(onClick = onDescriptionClick),
         )
 
-        val metadata = videoMetadataLine(video, isUpcoming = false)
-        if (metadata.isNotBlank()) {
-            Spacer(modifier = Modifier.height(MetadataSpacing))
-            Text(
-                text = metadata,
-                style = MaterialTheme.typography.bodySmall.copy(shadow = ShortsOverlayDefaults.TextShadow),
-                color = PlayerScrimContent,
-            )
-        }
-
         short.linkedVideo?.let { linkedVideo ->
             Spacer(modifier = Modifier.height(LinkedVideoSpacing))
             ShortsLinkedVideoChip(linkedVideo)
-        }
-
-        if (short.soundTitle.isNotBlank()) {
-            Spacer(modifier = Modifier.height(SoundPillSpacing))
-            ShortsSoundPill(title = short.soundTitle, animate = isPlaying)
         }
     }
 }

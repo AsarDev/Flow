@@ -4,9 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,17 +19,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
-import io.github.aedev.flow.ui.components.videoplayer.controls.PlayerPillIconButton
 import io.github.aedev.flow.ui.theme.PlayerScrimContent
 
-private val TopBarHorizontalPadding = 16.dp
+private val TopBarHorizontalPadding = 12.dp
 private val BackButtonSize = 40.dp
-private val BackIconSize = 24.dp
+private val BackIconSize = 26.dp
 
 /**
- * The strip over the top of the reel: a back pill when the queue was opened from somewhere, the
- * tab's own title and a search pill when it is the Shorts tab. Deliberately not a [androidx.compose.material3.TopAppBar]:
- * it rests on video, so it takes the player's scrim tokens rather than a surface colour.
+ * The floating strip over the top of the reel — crisp, borderless YouTube Shorts style.
  */
 @Composable
 internal fun ShortsTopBar(
@@ -42,33 +42,41 @@ internal fun ShortsTopBar(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(horizontal = TopBarHorizontalPadding, vertical = 8.dp),
+                .padding(horizontal = TopBarHorizontalPadding, vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showBackButton) {
-            PlayerPillIconButton(
+            IconButton(
                 onClick = onBack,
-                icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = stringResource(R.string.btn_back),
-                buttonSize = BackButtonSize,
-                iconSize = BackIconSize,
-            )
+                modifier = Modifier.size(BackButtonSize),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(R.string.btn_back),
+                    tint = PlayerScrimContent,
+                    modifier = Modifier.size(BackIconSize),
+                )
+            }
         } else {
             Text(
                 text = stringResource(R.string.shorts),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleLarge.copy(shadow = ShortsOverlayDefaults.TextShadow),
                 fontWeight = FontWeight.Bold,
                 color = PlayerScrimContent,
             )
             if (onSearch != null) {
-                PlayerPillIconButton(
+                IconButton(
                     onClick = onSearch,
-                    icon = Icons.Rounded.Search,
-                    contentDescription = stringResource(R.string.search),
-                    buttonSize = BackButtonSize,
-                    iconSize = BackIconSize,
-                )
+                    modifier = Modifier.size(BackButtonSize),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = stringResource(R.string.search),
+                        tint = PlayerScrimContent,
+                        modifier = Modifier.size(BackIconSize),
+                    )
+                }
             }
         }
     }
