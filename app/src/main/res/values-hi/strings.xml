@@ -3012,8 +3012,8 @@
     <string name="diagnostics_profile_delete_title">%1$s हटाएं?</string>
     <string name="diagnostics_profile_delete_body">इस उपकरण पर यह प्रोफ़ाइल जो कुछ भी रखती है उसे हटा दिया जाता है।</string>
     <string name="profile_default_name">गलती करना</string>
-    <string name="profiles_title">प्रोफाइल</string>
-    <string name="profiles_summary">प्रत्येक व्यक्ति के लिए अलग फ़ीड, इतिहास और सेटिंग्स</string>
+    <string name="profiles_title">YouTube खाता</string>
+    <string name="profiles_summary">होम, शॉर्ट्स, सब्सक्रिप्शन और इतिहास सिंक करने के लिए साइन इन करें</string>
     <string name="profiles_keywords">प्रोफ़ाइल, उपयोगकर्ता, व्यक्ति, परिवार, खाता, स्विच उपयोगकर्ता</string>
     <string name="profiles_edit_title">प्रोफ़ाइल संपादित करें</string>
     <string name="profiles_new_title">नई प्रोफ़ाइल</string>

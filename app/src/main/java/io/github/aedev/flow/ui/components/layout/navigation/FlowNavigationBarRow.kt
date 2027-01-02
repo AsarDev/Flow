@@ -123,7 +123,7 @@ internal fun FlowNavigationBarRow(
         modifier = modifier.then(scrubModifier),
     ) { measurables, constraints ->
         val slotWidth = constraints.maxWidth / count.coerceAtLeast(1)
-        val desiredMin = if (labels == NavBarLabels.NEVER) 48.dp.roundToPx() else 56.dp.roundToPx()
+        val desiredMin = 56.dp.roundToPx()
         val minHeight = maxOf(constraints.minHeight, desiredMin)
         val placeables = measurables.map { it.measure(Constraints(slotWidth, slotWidth, minHeight, Constraints.Infinity)) }
         val height = placeables.maxOfOrNull { it.height } ?: minHeight

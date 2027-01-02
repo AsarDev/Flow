@@ -454,6 +454,7 @@ fun FlowApp(
                             val shortsViewModel: io.github.aedev.flow.ui.screens.shorts.ShortsViewModel = hiltViewModel(activity)
                             LaunchedEffect(homeViewModel, shortsViewModel) {
                                 homeViewModel.initialize(context.applicationContext)
+                                kotlinx.coroutines.delay(1_800L)
                                 shortsViewModel.load(io.github.aedev.flow.data.shorts.queue.ShortsQueueSource.Feed)
                             }
 
