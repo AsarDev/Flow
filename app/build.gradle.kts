@@ -8,7 +8,6 @@ plugins {
     id("com.google.devtools.ksp")
     id("com.google.dagger.hilt.android")
     id("org.jetbrains.kotlin.plugin.serialization")
-    id("androidx.baselineprofile")
     alias(libs.plugins.room)
 }
 
@@ -161,8 +160,8 @@ android {
         release {
             buildConfigField("String", "UPDATE_CHANNEL", "\"stable\"")
             isDebuggable = false
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -273,12 +272,6 @@ tasks.withType<Test>().configureEach {
 // stdlib routes every ::class through it once it is on the classpath. MockK needs it, so tests keep it.
 configurations.matching { it.name.endsWith("ReleaseRuntimeClasspath") || it.name.endsWith("NightlyRuntimeClasspath") }.configureEach {
     exclude(group = "org.jetbrains.kotlin", module = "kotlin-reflect")
-}
-
-// One profile for every shipped variant: foss, nightly and github run the same startup code, and
-// a per-variant profile left foss and nightly with library profiles only (#1301).
-baselineProfile {
-    mergeIntoMain = true
 }
 
 // CI nightlies are numbered by workflow run: versionCode = run, versionName = <next>-nightly.<run>+<sha>.
@@ -453,7 +446,6 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     // Trace sections the startup and Home benchmarks measure (#1301); already on the classpath through Compose.
     implementation(libs.androidx.tracing)
-    baselineProfile(project(":benchmark"))
 
     // Desugaring for older Android versions
     coreLibraryDesugaring(libs.desugar.jdk.libs.nio)

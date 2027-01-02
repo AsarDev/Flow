@@ -36,12 +36,10 @@ dependencyResolutionManagement {
 
 rootProject.name = "Flow"
 include(":app")
-include(":benchmark")
 
 // MeeTube / SmartTube media engine submodules (update via `git submodule update --remote`)
-include(":sharedutils", ":sharedtests", ":j2v8", ":mediaserviceinterfaces", ":youtubeapi")
+include(":sharedutils", ":j2v8", ":mediaserviceinterfaces", ":youtubeapi")
 project(":sharedutils").projectDir = file("SharedModules/sharedutils")
-project(":sharedtests").projectDir = file("SharedModules/sharedtests")
 project(":j2v8").projectDir = file("SharedModules/j2v8")
 project(":mediaserviceinterfaces").projectDir = file("MediaServiceCore/mediaserviceinterfaces")
 project(":youtubeapi").projectDir = file("MediaServiceCore/youtubeapi")

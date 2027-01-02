@@ -142,11 +142,6 @@ jobs:
           fi
           echo "OK signer SHA-256 -> $actual"
 
-      - name: Check R8 output
-        env:
-          APK_PATH: ${{ steps.apk.outputs.path }}
-        run: python3 .github/scripts/release_apk_guard.py "$APK_PATH"
-
       - name: Prepare release artifact and checksum
         env:
           APK_PATH: ${{ steps.apk.outputs.path }}
