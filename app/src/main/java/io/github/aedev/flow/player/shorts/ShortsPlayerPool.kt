@@ -83,6 +83,12 @@ class ShortsPlayerPool private constructor() {
         release()
     }
 
+    /** Pauses all pooled players without destroying buffers or playback position (for tab switches). */
+    fun pauseIfHost(token: Long) {
+        if (token != hostToken) return
+        pauseAll()
+    }
+
     private val sharedCache = ShortsSharedCache()
     private var preferredAudioLanguage: String = "original"
     private var shortsPlaybackMode: String = "loop"

@@ -29,4 +29,4 @@ enum class TopBarAccount {
 fun topBarAccount(
     settings: TopBarAccountSettings,
     crowded: Boolean,
-): TopBarAccount = TopBarAccount.PROFILE_AND_SETTINGS
+): TopBarAccount = TopBarAccount.SETTINGS_ONLY

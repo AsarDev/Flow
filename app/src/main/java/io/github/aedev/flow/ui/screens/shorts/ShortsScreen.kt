@@ -134,7 +134,7 @@ fun ShortsScreen(
         viewModel.onScreenVisible()
         onDispose {
             viewModel.onScreenHidden()
-            playerPool.releaseIfHost(hostToken)
+            playerPool.pauseIfHost(hostToken)
         }
     }
 

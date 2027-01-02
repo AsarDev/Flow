@@ -451,8 +451,10 @@ fun FlowApp(
                     ) {
                         if (needsOnboarding != null) {
                             val homeViewModel: HomeViewModel = hiltViewModel(activity!!)
-                            LaunchedEffect(homeViewModel) {
+                            val shortsViewModel: io.github.aedev.flow.ui.screens.shorts.ShortsViewModel = hiltViewModel(activity)
+                            LaunchedEffect(homeViewModel, shortsViewModel) {
                                 homeViewModel.initialize(context.applicationContext)
+                                shortsViewModel.load(io.github.aedev.flow.data.shorts.queue.ShortsQueueSource.Feed)
                             }
 
                             ProvideFlowGlobalActions(

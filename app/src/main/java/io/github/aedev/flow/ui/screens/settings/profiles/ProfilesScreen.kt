@@ -57,7 +57,7 @@ internal fun ProfilesScreen(
     ) {
         val entry = viewModel.profileEntry
         if (entry != null) {
-            group(key = "profiles.youtube") {
+            group(key = "profiles.youtube", header = R.string.auth_sign_in_title) {
                 row("profiles.youtube.account") { shape ->
                     entry.Row(shape = shape, closeSheet = {})
                 }

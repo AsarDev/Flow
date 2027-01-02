@@ -132,15 +132,19 @@ internal fun ShortsReelPage(
             animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
             label = "shorts_chrome_alpha",
         )
-    val seekBarBottomPadding = bottomNavOverlayPadding.coerceAtLeast(0.dp)
-    val controlsBottomPadding = seekBarBottomPadding + ShortsOverlayDefaults.ControlsBottomOffset
+    val seekBarBottomPadding = 0.dp
+    val controlsBottomPadding = ShortsOverlayDefaults.ControlsBottomOffset
     val seekBarInteractionSource = remember { MutableInteractionSource() }
     // Captions rest on the title and channel rows, whose size changes from reel to reel, clear of the action rail.
     var metadataSize by remember { mutableStateOf(IntSize.Zero) }
 
     val playerView =
         remember {
-            PlayerView(context).apply {
+            (
+                android.view.LayoutInflater
+                    .from(context)
+                    .inflate(io.github.aedev.flow.ui.components.shared.flowPlayerViewLayout(spherical = false, tvInterface = false), null) as PlayerView
+            ).apply {
                 useController = false
                 layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                 setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
@@ -221,8 +225,9 @@ internal fun ShortsReelPage(
         modifier =
             modifier
                 .fillMaxSize()
-                .shortsSheetInset(sheetInsets)
-                .background(PlayerScrim),
+                .background(PlayerScrim)
+                .padding(bottom = bottomNavOverlayPadding.coerceAtLeast(0.dp))
+                .shortsSheetInset(sheetInsets),
     ) {
         if (ambientActive) {
             VideoAmbientBackground(

@@ -1,6 +1,10 @@
 package io.github.aedev.flow.ui.components.layout.navigation
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material3.Icon
@@ -8,7 +12,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationItemIconPosition
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarArrangement
+import androidx.compose.material3.ShortNavigationBarDefaults
 import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -80,10 +86,14 @@ internal fun FlowNavigationBar(
                 in overflowTabs -> slots.lastIndex
                 else -> -1
             }
-        ShortNavigationBar(
+        Surface(
+            color = containerColor,
             modifier =
-                barModifier.then(
-                    Modifier.drawBehind {
+                barModifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(
+                        ShortNavigationBarDefaults.windowInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                    ).drawBehind {
                         val stroke = 0.5.dp.toPx()
                         drawLine(
                             color = dividerColor,
@@ -92,9 +102,6 @@ internal fun FlowNavigationBar(
                             strokeWidth = stroke,
                         )
                     },
-                ),
-            containerColor = containerColor,
-            arrangement = ShortNavigationBarArrangement.EqualWeight,
         ) {
             FlowNavigationBarRow(
                 slots = slots,

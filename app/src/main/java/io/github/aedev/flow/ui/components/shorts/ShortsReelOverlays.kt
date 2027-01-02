@@ -69,7 +69,7 @@ private const val ICON_SWAP_SCALE = 0.7f
 internal object ShortsOverlayDefaults {
     /** Text resting on video keeps a soft shadow so a bright frame cannot swallow it. */
     val TextShadow = Shadow(color = PlayerScrim, blurRadius = 4f)
-    val ControlsBottomOffset = 34.dp
+    val ControlsBottomOffset = 14.dp
     val SeekBarTouchHeight = 28.dp
     val SpeedBoostTopPadding = 80.dp
     val AutoScrollBadgeTopPadding = 56.dp

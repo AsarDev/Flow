@@ -42,8 +42,8 @@ import io.github.aedev.flow.data.local.NavBarLabels
 // Material's short navigation bar item with the icon on top.
 private val IndicatorWidth: Dp = 56.dp
 private val IndicatorHeight: Dp = 32.dp
-private val ItemVerticalPadding: Dp = 6.dp
-private val IndicatorToLabel: Dp = 4.dp
+private val ItemVerticalPadding: Dp = 4.dp
+private val IndicatorToLabel: Dp = 2.dp
 
 private const val ICON_ID = "icon"
 private const val LABEL_ID = "label"
@@ -123,7 +123,8 @@ internal fun FlowNavigationBarRow(
         modifier = modifier.then(scrubModifier),
     ) { measurables, constraints ->
         val slotWidth = constraints.maxWidth / count.coerceAtLeast(1)
-        val minHeight = maxOf(constraints.minHeight, FlowNavigationDefaults.BarHeight.roundToPx())
+        val desiredMin = if (labels == NavBarLabels.NEVER) 48.dp.roundToPx() else 56.dp.roundToPx()
+        val minHeight = maxOf(constraints.minHeight, desiredMin)
         val placeables = measurables.map { it.measure(Constraints(slotWidth, slotWidth, minHeight, Constraints.Infinity)) }
         val height = placeables.maxOfOrNull { it.height } ?: minHeight
         layout(constraints.maxWidth, height) {

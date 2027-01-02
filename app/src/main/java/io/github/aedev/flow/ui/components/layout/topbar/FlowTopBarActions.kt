@@ -43,7 +43,9 @@ import io.github.aedev.flow.R
 internal fun FlowGlobalActionsRow(crowded: Boolean) {
     val actions = LocalFlowGlobalActions.current ?: return
     val unreadCount by actions.unreadNotifications.collectAsStateWithLifecycle()
-    val settings = actions.account.collectAsStateWithLifecycle().value ?: return
+    val settings =
+        actions.account.collectAsStateWithLifecycle().value
+            ?: TopBarAccountSettings(showProfile = false, settingsInProfileMenu = false, showNotifications = true)
 
     if (settings.showNotifications) {
         FlowNotificationsAction(
