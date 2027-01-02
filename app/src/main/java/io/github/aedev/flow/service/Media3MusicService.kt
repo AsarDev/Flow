@@ -821,7 +821,8 @@ class Media3MusicService : MediaLibraryService() {
                 }
 
                 override fun onPlaybackStateChanged(playbackState: Int) {
-                    onPlaybackActivityChanged(isPlaybackActive())                    val endsListen =
+                    onPlaybackActivityChanged(isPlaybackActive())
+                    val endsListen =
                         playbackState == Player.STATE_ENDED ||
                             (playbackState == Player.STATE_IDLE && ListenRecovery.endsOnIdle(failed = player.playerError != null))
                     if (endsListen) {
@@ -903,7 +904,8 @@ class Media3MusicService : MediaLibraryService() {
                 }
 
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
-                    onPlaybackActivityChanged(isPlaybackActive())                    if (isPlaying) {
+                    onPlaybackActivityChanged(isPlaybackActive())
+                    if (isPlaying) {
                         lifecycleScope.launch {
                             HeadphoneResume.musicPlayed(this@Media3MusicService, settingOn = prefs.resumeFromHeadphones.first())
                         }

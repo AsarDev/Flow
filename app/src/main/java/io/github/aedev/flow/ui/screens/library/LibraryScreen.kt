@@ -96,8 +96,8 @@ fun LibraryScreen(
             LibrarySection.DOWNLOADS -> onNavigateToDownloads()
             LibrarySection.SAVED_SHORTS -> onNavigateToSavedShorts()
             LibrarySection.LOCAL_MEDIA -> onNavigateToLocalMedia()
-            LibrarySection.NOTES -> onNavigateToNotes()
-            LibrarySection.SAVED_COMMENTS -> onNavigateToSavedComments()
+            LibrarySection.NOTES -> Unit
+            LibrarySection.SAVED_COMMENTS -> Unit
             LibrarySection.SETTINGS -> onManageData()
         }
     }
