@@ -129,7 +129,7 @@ fun FlowNavigationChrome(
         }
     val density = LocalDensity.current
     val railInsets = WideNavigationRailDefaults.windowInsets
-    val blur = barBlur && backdropBlurSupported
+    val blur = (barBlur || barLook.style == NavBarStyle.FLOATING) && backdropBlurSupported
     val backdrop = rememberBackdrop()
 
     Row(modifier = modifier.fillMaxSize()) {
@@ -228,16 +228,29 @@ private fun BoxScope.NavigationBarSlot(
             SystemButtonsOver(scheme.surface)
         }
         MaterialTheme(colorScheme = scheme) {
-            FlowNavigationBar(
-                tabs = tabs,
-                selectedTab = selectedTab,
-                onTabSelected = onTabSelected,
-                labels = look.labels,
-                scrub = look.scrub,
-                bouncy = look.bounce,
-                blur = blur,
-                modifier = barModifier,
-            )
+            if (look.style == NavBarStyle.FLOATING) {
+                FloatingLiquidGlassNavBar(
+                    tabs = tabs,
+                    selectedTab = selectedTab,
+                    onTabSelected = onTabSelected,
+                    labels = look.labels,
+                    scrub = look.scrub,
+                    bouncy = look.bounce,
+                    blur = blur,
+                    modifier = barModifier,
+                )
+            } else {
+                FlowNavigationBar(
+                    tabs = tabs,
+                    selectedTab = selectedTab,
+                    onTabSelected = onTabSelected,
+                    labels = look.labels,
+                    scrub = look.scrub,
+                    bouncy = look.bounce,
+                    blur = blur,
+                    modifier = barModifier,
+                )
+            }
         }
     }
 }

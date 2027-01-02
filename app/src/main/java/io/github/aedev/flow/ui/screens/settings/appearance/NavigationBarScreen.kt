@@ -72,6 +72,7 @@ internal fun NavigationBarScreen(
     val styleOptions =
         listOf(
             FlowToggleOption(NavBarStyle.STANDARD, stringResource(R.string.settings_nav_style_standard)),
+            FlowToggleOption(NavBarStyle.FLOATING, stringResource(R.string.settings_nav_style_floating)),
         )
     val labelOptions =
         listOf(
@@ -91,7 +92,7 @@ internal fun NavigationBarScreen(
         highlight = highlight,
     ) {
         group(key = "navigation_bar.style", header = R.string.settings_section_style) {
-            toggleGroup(NavigationBarIndex.style, styleOptions, NavBarStyle.STANDARD, viewModel::setNavStyle)
+            toggleGroup(NavigationBarIndex.style, styleOptions, style, viewModel::setNavStyle)
             toggleGroup(NavigationBarIndex.colours, colourOptions, colours, viewModel::setNavColours)
             toggleGroup(NavigationBarIndex.labels, labelOptions, labels, viewModel::setNavLabels)
             switch(NavigationBarIndex.scrub, scrub, viewModel::setNavScrub, icon = Icons.Outlined.Swipe)
