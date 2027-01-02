@@ -18,7 +18,6 @@ import io.github.aedev.flow.ui.screens.settings.content.ContentSettingsScreen
 import io.github.aedev.flow.ui.screens.settings.content.LibrarySettingsScreen
 import io.github.aedev.flow.ui.screens.settings.content.MusicHomeSettingsScreen
 import io.github.aedev.flow.ui.screens.settings.diagnostics.DiagnosticsScreen
-import io.github.aedev.flow.ui.screens.settings.discord.DiscordCustomizeScreen
 import io.github.aedev.flow.ui.screens.settings.downloads.ChannelAutoDownloadScreen
 import io.github.aedev.flow.ui.screens.settings.downloads.DownloadSettingsScreen
 import io.github.aedev.flow.ui.screens.settings.history.HistorySettingsScreen
@@ -41,7 +40,6 @@ import io.github.aedev.flow.ui.screens.settings.taste.InterestsScreen
 import io.github.aedev.flow.ui.screens.settings.taste.TasteScreen
 import io.github.aedev.flow.ui.screens.settings.topics.TopicPreferencesScreen
 import io.github.aedev.flow.ui.screens.settings.wellbeing.WellbeingScreen
-import io.github.aedev.flow.ui.screens.sync.SyncScreen
 
 /**
  * The page a [SettingsTarget] opens. [onBack] is null for the root page beside the settings list,
@@ -162,7 +160,7 @@ internal fun SettingsDetail(
         }
 
         SettingsDestination.DISCORD_PRESENCE -> {
-            DiscordCustomizeScreen(onBack = onBack, highlight = target.highlight)
+            Unit
         }
 
         SettingsDestination.BACKUP -> {
@@ -170,7 +168,7 @@ internal fun SettingsDetail(
         }
 
         SettingsDestination.SYNC -> {
-            SyncScreen(onBack = onBack)
+            Unit
         }
 
         SettingsDestination.PROFILES -> {

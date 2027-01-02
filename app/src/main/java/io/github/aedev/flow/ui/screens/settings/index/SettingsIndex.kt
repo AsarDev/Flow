@@ -25,7 +25,6 @@ internal object SettingsIndex {
             LibrarySectionsIndex.all +
             IntegrationsIndex.all +
             ScrobblingIndex.all +
-            DiscordPresenceIndex.all +
             BackupIndex.all +
             DownloadsIndex.all +
             LocalMediaIndex.all +

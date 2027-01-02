@@ -59,7 +59,7 @@ private val CustomButtonSpacing = 12.dp
 private const val ARGB_MASK = 0xFFFFFFFFL
 private const val LIGHT_SWATCH_LUMINANCE = 0.5f
 
-internal enum class IntegrationsDialog { USER_ID, DISCORD_RISK, SKIP_BUTTON_STYLE, AI_LIST_SOURCE, AI_REPORT_NAME, AI_HIDDEN }
+internal enum class IntegrationsDialog { USER_ID, SKIP_BUTTON_STYLE, AI_LIST_SOURCE, AI_REPORT_NAME, AI_HIDDEN }
 
 @StringRes
 private fun skipButtonStyleDetail(style: SponsorBlockSkipButtonStyle): Int =
@@ -116,21 +116,6 @@ internal fun IntegrationsDialogs(
                     }) { Text(stringResource(R.string.btn_save)) }
                 },
                 dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.btn_cancel)) } },
-            )
-        }
-
-        IntegrationsDialog.DISCORD_RISK -> {
-            FlowAlertDialog(
-                onDismissRequest = onDismiss,
-                title = { Text(stringResource(R.string.discord_presence_risk_dialog_title)) },
-                text = { Text(stringResource(R.string.discord_presence_risk_dialog_body)) },
-                confirmButton = {
-                    Button(onClick = {
-                        viewModel.connectDiscord()
-                        onDismiss()
-                    }) { Text(stringResource(R.string.discord_presence_risk_accept)) }
-                },
-                dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
             )
         }
 

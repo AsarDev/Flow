@@ -16,7 +16,6 @@ import io.github.aedev.flow.data.profile.ProfileSwitcher
 import io.github.aedev.flow.data.profile.SwitchRefusal
 import io.github.aedev.flow.data.profile.SwitchResult
 import io.github.aedev.flow.platform.shortcuts.ProfileShortcuts
-import io.github.aedev.flow.sync2.service.LinkedProfiles
 import io.github.aedev.flow.ui.components.profiles.ProfileSheetEntry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,18 +51,15 @@ internal class ProfilesViewModel
         @ApplicationContext context: Context,
         private val profiles: ProfileRepository,
         private val switcher: ProfileSwitcher,
-        linked: LinkedProfiles,
         private val shortcuts: ProfileShortcuts,
         profileSheetEntry: Optional<ProfileSheetEntry>,
     ) : ViewModel() {
         val profileEntry: ProfileSheetEntry? = profileSheetEntry.orElse(null)
         val state: StateFlow<ProfileRegistryState?> = profiles.state.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-        /** The profiles that sync with the other linked devices. */
+        /** Local-only profiles (linked device sync removed). */
         val synced: StateFlow<Set<String>> =
-            linked.choices
-                .map { choices -> choices.local.filter { it.link != null }.mapTo(HashSet()) { it.id } }
-                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+            MutableStateFlow<Set<String>>(emptySet()).asStateFlow()
         val runningId: String = ActiveProfile.get(context).id
 
         private val _message = MutableStateFlow<ProfilesMessage?>(null)

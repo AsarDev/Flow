@@ -12,7 +12,6 @@ import io.github.aedev.flow.data.recommendation.music.MusicBrainEngine
 import io.github.aedev.flow.data.stats.LinkedWatchTime
 import io.github.aedev.flow.data.stats.RecapBackup
 import io.github.aedev.flow.data.stats.VideoStatsRecorder
-import io.github.aedev.flow.sync2.service.LinkedReset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -38,7 +37,6 @@ class ProfileSlices
         private val linkedWatchTime: LinkedWatchTime,
         private val favouriteArtists: FavouriteArtistsStore,
         private val artworkChoices: ArtworkChoiceStore,
-        private val linkedReset: LinkedReset,
     ) {
         /** The whole running profile. */
         suspend fun export(uri: Uri): Result<Unit> =
@@ -158,7 +156,7 @@ class ProfileSlices
         /** A seed or restore that waited for the running profile; see [PendingSlice]. */
         suspend fun applyPending(file: File) {
             measured("pending import") { import(Uri.fromFile(file)) }
-                .onSuccess { linkedReset.dataReplaced() }
+                .onSuccess { Unit }
                 .onFailure { Log.e(TAG, "Could not apply the pending slice", it) }
         }
 

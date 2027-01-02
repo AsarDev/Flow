@@ -64,9 +64,6 @@ android {
 
         buildConfigField("int", "NIGHTLY_RUN", "0")
         buildConfigField("String", "APP_LANGUAGE_TAGS", "\"${(listOf("en") + translatedLocaleTags()).joinToString(",")}\"")
-        // Last.fm keys come from the CI secrets; builds without them ask the viewer for their own key.
-        buildConfigField("String", "LASTFM_API_KEY", "\"${secretValue("lastfmApiKey", "lastfm.apiKey", "LASTFM_API_KEY")}\"")
-        buildConfigField("String", "LASTFM_API_SECRET", "\"${secretValue("lastfmApiSecret", "lastfm.apiSecret", "LASTFM_API_SECRET")}\"")
 
         testInstrumentationRunner = "io.github.aedev.flow.HiltTestRunner"
         vectorDrawables {
@@ -101,7 +98,6 @@ android {
             isDefault = true
             buildConfigField("Boolean", "UPDATER_ENABLED", "true")
             buildConfigField("String", "UPDATE_APK_PREFIX", "\"fusion\"")
-            buildConfigField("String", "DISCORD_APPLICATION_ID", "\"1526515771021328514\"")
         }
         create("foss") {
             dimension = "version"
@@ -222,7 +218,6 @@ android {
                     "/META-INF/INDEX.LIST",
                     "/META-INF/DEPENDENCIES",
                     "/META-INF/*.version",
-                    "org/bouncycastle/**/*.properties",
                     "DebugProbesKt.bin",
                 )
         }
@@ -350,8 +345,6 @@ dependencies {
     implementation(libs.androidx.material3.adaptive.navigation)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.process)
-    implementation(libs.androidx.biometric)
-    implementation(libs.androidx.biometric.compose)
 
     // --- Image Loading ---
     implementation(libs.coil.compose)
@@ -385,25 +378,9 @@ dependencies {
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.ktor.client.encoding)
 
-    // --- Device Sync (FLOW-SYNC/1) ---
-    implementation(libs.ktor.server.core) {
-        exclude(group = "org.fusesource.jansi", module = "jansi")
-    }
-    implementation(libs.ktor.server.cio)
-    implementation(libs.ktor.server.websockets)
-    implementation(libs.zxing.core)
-    implementation(libs.androidx.camera.core)
-    implementation(libs.androidx.camera.camera2)
-    implementation(libs.androidx.camera.lifecycle)
-    implementation(libs.androidx.camera.view)
-
     // Serialization & JSON
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.gson)
-
-    // Linked devices: Ed25519, X25519 and HPKE, recovery words
-    implementation(libs.bouncycastle.bcprov)
-    implementation(libs.kotlin.bip39)
 
     // --- Media Playback ---
     implementation(libs.androidx.media3.exoplayer)

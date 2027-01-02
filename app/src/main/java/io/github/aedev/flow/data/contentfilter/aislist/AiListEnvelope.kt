@@ -1,6 +1,8 @@
 package io.github.aedev.flow.data.contentfilter.aislist
 
-import io.github.aedev.flow.sync2.crypto.verify
+import java.security.KeyFactory
+import java.security.Signature
+import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 
 /**
@@ -15,6 +17,8 @@ internal object AiListKeys {
 /** Verifies a manifest envelope and only then hands back the payload bytes to parse. */
 internal object AiListEnvelope {
     private const val SIGNATURE_SIZE = 64
+    private val ed25519SpkiPrefix =
+        byteArrayOf(0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00)
 
     sealed interface Opened {
         class Verified(
@@ -38,9 +42,24 @@ internal object AiListEnvelope {
         val payload = envelope.payload?.decodeCanonicalBase64() ?: return Opened.Refused("payload is not standard base64")
         val signature = envelope.sig?.decodeCanonicalBase64() ?: return Opened.Refused("sig is not standard base64")
         if (signature.size != SIGNATURE_SIZE) return Opened.Refused("sig is not $SIGNATURE_SIZE bytes")
-        if (!verify(key, payload, signature)) return Opened.Refused("signature does not verify")
+        if (!verifyEd25519(key, payload, signature)) return Opened.Refused("signature does not verify")
         return Opened.Verified(payload)
     }
+
+    private fun verifyEd25519(
+        publicKey: ByteArray,
+        payload: ByteArray,
+        signature: ByteArray,
+    ): Boolean =
+        runCatching {
+            val spki = ed25519SpkiPrefix + publicKey
+            val key = KeyFactory.getInstance("Ed25519").generatePublic(X509EncodedKeySpec(spki))
+            Signature.getInstance("Ed25519").run {
+                initVerify(key)
+                update(payload)
+                verify(signature)
+            }
+        }.getOrDefault(false)
 
     // The basic decoder also takes unpadded input; the publisher only ever writes padded base64.
     private fun String.decodeCanonicalBase64(): ByteArray? {

@@ -23,8 +23,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
-import io.github.aedev.flow.applock.AppLock
-import io.github.aedev.flow.applock.hideFromRecentsWhenAsked
 import io.github.aedev.flow.data.account.AccountIdentity
 import io.github.aedev.flow.data.contentfilter.aislist.AiListRepository
 import io.github.aedev.flow.data.local.AppFontPreferences
@@ -35,7 +33,6 @@ import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.repository.DeArrowRepository
 import io.github.aedev.flow.data.repository.OriginalTitleRepository
 import io.github.aedev.flow.data.translation.TextTranslator
-import io.github.aedev.flow.discord.DiscordPresenceRuntime
 import io.github.aedev.flow.platform.AppIconController
 import io.github.aedev.flow.platform.AppUiRoot
 import io.github.aedev.flow.platform.PlayerKeyboardShortcutHelp
@@ -48,7 +45,6 @@ import io.github.aedev.flow.player.LifecyclePlaybackPreferences
 import io.github.aedev.flow.player.MemoryPressurePolicy
 import io.github.aedev.flow.player.PictureInPictureHelper
 import io.github.aedev.flow.player.PipQueueNavigation
-import io.github.aedev.flow.sync2.service.LinkedSyncWorker
 import io.github.aedev.flow.ui.IncomingIntents
 import io.github.aedev.flow.ui.IncomingLinks
 import io.github.aedev.flow.ui.components.profiles.AccountPrompts
@@ -107,8 +103,6 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var appFontPreferences: AppFontPreferences
 
-    @Inject
-    lateinit var appLock: AppLock
 
     @Inject
     lateinit var motionScale: AppMotionScale
@@ -119,8 +113,6 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var videoPlayerManager: dagger.Lazy<EnhancedPlayerManager>
 
-    @Inject
-    lateinit var localPlayback: dagger.Lazy<io.github.aedev.flow.sync2.live.LocalPlayback>
 
     @Inject
     lateinit var accountIdentity: Optional<AccountIdentity>
@@ -136,7 +128,7 @@ class MainActivity : ComponentActivity() {
 
     private val profileSwitch: ProfileSwitchViewModel by viewModels()
 
-    private val incomingIntents by lazy { IncomingIntents(this, links, playlistTransfer, appLock) }
+    private val incomingIntents by lazy { IncomingIntents(this, links, playlistTransfer) }
 
     private val splashController = SplashController(this)
 
@@ -183,7 +175,6 @@ class MainActivity : ComponentActivity() {
         splashController.install(installSplashScreen())
 
         super.onCreate(savedInstanceState)
-        DiscordPresenceRuntime.attachActivity(this)
 
         window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
 
@@ -209,15 +200,7 @@ class MainActivity : ComponentActivity() {
         // Player setup reads DataStore and opens the media cache index, so it runs off the main
         // thread and settles after the first frame instead of blocking onCreate.
         lifecycleScope.launch { GlobalPlayerState.initializeAsync(applicationContext) }
-        // A video another linked device handed over opens as a tapped link would, after any unlock.
-        lifecycleScope.launch {
-            localPlayback.get().openVideo.collectLatest {
-                appLock.awaitUnlocked()
-                links.openVideo(it)
-            }
-        }
-        followProfileShortcuts(profileShortcuts, appLock) { profileSwitch.switchTo(it) }
-        hideFromRecentsWhenAsked(appLock)
+        followProfileShortcuts(profileShortcuts) { profileSwitch.switchTo(it) }
 
         // Snapshot lives in the process, not the activity: onUserLeaveHint/onStop read it
         // synchronously and must still see it after a recreation they run inside of (#817).
@@ -255,7 +238,6 @@ class MainActivity : ComponentActivity() {
                     aiList = aiList,
                     watchProgress = watchProgress,
                     appIconController = appIconController,
-                    appLock = appLock,
                     onUiRoot = { cachedAppUiRoot = it },
                     accountPrompts = accountPrompts.orElse(null),
                 )
@@ -265,13 +247,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        DiscordPresenceRuntime.setAppForeground(true)
-        LinkedSyncWorker.syncOnOpen(this)
     }
 
     override fun onDestroy() {
         videoLifecycleLog("onDestroy")
-        DiscordPresenceRuntime.detachActivity(this)
         val playerManager =
             io.github.aedev.flow.player.EnhancedPlayerManager
                 .getInstance()
@@ -326,7 +305,6 @@ class MainActivity : ComponentActivity() {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         videoLifecycleLog("onPictureInPictureModeChanged pip=$isInPictureInPictureMode")
         GlobalPlayerState.setPipMode(isInPictureInPictureMode)
-        appLock.onPictureInPictureChanged(isInPictureInPictureMode)
         pendingAutoPip = false
 
         clearWindowBrightnessOverride()
@@ -443,7 +421,6 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        DiscordPresenceRuntime.setAppForeground(false)
         super.onStop()
         FlowCrashHandler.recordPhase(
             "activity",

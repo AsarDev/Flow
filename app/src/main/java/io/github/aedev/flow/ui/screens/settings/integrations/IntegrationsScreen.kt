@@ -47,7 +47,6 @@ internal fun IntegrationsScreen(
     val deArrowRandomFrame by viewModel.deArrowRandomFrame.collectAsStateWithLifecycle()
     val deArrowThumbnailsOnly by viewModel.deArrowThumbnailsOnly.collectAsStateWithLifecycle()
     val deArrowTitlesOnly by viewModel.deArrowTitlesOnly.collectAsStateWithLifecycle()
-    val discordState by viewModel.discordState.collectAsStateWithLifecycle()
     val aiListBlock by viewModel.aiListBlock.collectAsStateWithLifecycle()
     val aiListWarn by viewModel.aiListWarn.collectAsStateWithLifecycle()
     val aiListStatus by viewModel.aiListStatus.collectAsStateWithLifecycle()
@@ -68,7 +67,6 @@ internal fun IntegrationsScreen(
     var colourCategory by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(viewModel) {
-        viewModel.discordFailures.collect { snackbarHostState.showSnackbar(it) }
     }
 
     SettingsPage(
@@ -135,16 +133,6 @@ internal fun IntegrationsScreen(
         )
         group(key = "integrations.dislikes.group", header = R.string.player_settings_rytd_title) {
             switch(IntegrationsIndex.dislikes, viewModel.dislikes, viewModel::setDislikes, icon = Icons.Outlined.ThumbDownOffAlt)
-        }
-        if (BuildConfig.UPDATER_ENABLED) {
-            discordSection(
-                state = discordState,
-                onEnabledChange = viewModel::setDiscordEnabled,
-                onConnect = { dialog = IntegrationsDialog.DISCORD_RISK },
-                onUnlink = viewModel::unlinkDiscord,
-                onRetry = viewModel::retryDiscord,
-                onCustomize = { onNavigate(SettingsTarget(SettingsDestination.DISCORD_PRESENCE)) },
-            )
         }
     }
 

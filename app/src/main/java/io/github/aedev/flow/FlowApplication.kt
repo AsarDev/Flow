@@ -9,7 +9,6 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import dagger.hilt.android.HiltAndroidApp
-import io.github.aedev.flow.applock.AppLock
 import io.github.aedev.flow.data.account.AccountAudio
 import io.github.aedev.flow.data.account.AccountSync
 import io.github.aedev.flow.data.contentfilter.MembersOnlyFilter
@@ -29,7 +28,6 @@ import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.repository.YouTubePlaylistRepository
 import io.github.aedev.flow.data.repository.YouTubeRepository
 import io.github.aedev.flow.data.video.downloader.collection.PlaylistDownloadFollower
-import io.github.aedev.flow.discord.DiscordPresenceRuntime
 import io.github.aedev.flow.innertube.ChannelBrowseCache
 import io.github.aedev.flow.innertube.InnerTubeBodyGate
 import io.github.aedev.flow.innertube.RequestSigner
@@ -50,11 +48,6 @@ import io.github.aedev.flow.player.stream.AccountStreams
 import io.github.aedev.flow.player.stream.MeeTubeEngineInitializer
 import io.github.aedev.flow.player.stream.StreamClientChoice
 import io.github.aedev.flow.player.stream.instance.InstanceStreams
-import io.github.aedev.flow.sync2.service.LinkedCatchUp
-import io.github.aedev.flow.sync2.service.LinkedForeground
-import io.github.aedev.flow.sync2.service.LinkedProfiles
-import io.github.aedev.flow.sync2.service.LinkedSync
-import io.github.aedev.flow.sync2.service.syncAtStart
 import io.github.aedev.flow.ui.screens.home.HomeFeedLanguageReset
 import io.github.aedev.flow.utils.ActivityCreationBreadcrumbs
 import io.github.aedev.flow.utils.AppLanguageManager
@@ -131,8 +124,6 @@ class FlowApplication :
     @Inject
     lateinit var closeApp: dagger.Lazy<CloseApp>
 
-    @Inject
-    lateinit var linkedForeground: LinkedForeground
 
     @Inject
     lateinit var breakReminderTimer: BreakReminderTimer
@@ -140,14 +131,6 @@ class FlowApplication :
     @Inject
     lateinit var dailyLimitGuard: DailyLimitGuard
 
-    @Inject
-    lateinit var appLock: AppLock
-
-    @Inject
-    lateinit var linkedProfiles: dagger.Lazy<LinkedProfiles>
-
-    @Inject
-    lateinit var linkedSync: dagger.Lazy<LinkedSync>
 
     @Inject
     lateinit var aiList: AiListRepository
@@ -196,10 +179,8 @@ class FlowApplication :
         // AnchoredDraggableUninitializedException with this on; off, M3 places it a frame later (#2065).
         ComposeMaterial3Flags.isAnchoredDraggableComponentsStrictOffsetCheckEnabled = false
         appContext = applicationContext
-        linkedForeground.install()
         breakReminderTimer.install()
         dailyLimitGuard.install()
-        appLock.install()
         playlistDownloadFollower.install()
         accountSync.ifPresent(AccountSync::install)
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
@@ -207,7 +188,6 @@ class FlowApplication :
             cacheDir.resolve("innertube_http_cache").deleteRecursively()
         }
 
-        DiscordPresenceRuntime.initialize(this, okHttpClient)
 
         val playerPreferences = PlayerPreferences(this)
 
@@ -246,11 +226,6 @@ class FlowApplication :
 
         PendingSlice.start(ProfileFiles.noBackupRoot(this), CoroutineScope(SupervisorJob() + Dispatchers.IO)) { file ->
             profileSlices.get().applyPending(file)
-        }
-        LinkedCatchUp.start(CoroutineScope(SupervisorJob() + Dispatchers.IO)) {
-            PendingSlice.await()
-            pendingWatchLater.apply()
-            if (syncAtStart(linkedProfiles.get().catchingUp(), linkedSync.get().lastRunUnfinished())) linkedSync.get().syncNow()
         }
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             FlowNeuroEngine.getInstance(this@FlowApplication).apply {
@@ -358,7 +333,6 @@ class FlowApplication :
     }
 
     override fun onTerminate() {
-        DiscordPresenceRuntime.shutdown()
         super.onTerminate()
         // Clean up performance dispatcher resources
         PerformanceDispatcher.shutdown()

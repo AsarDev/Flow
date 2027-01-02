@@ -285,7 +285,7 @@ class Scrobbler
 
         private companion object {
             const val TAG = "Scrobbler"
-            val BundledLastFmKeys = AudioscrobblerKeys(BuildConfig.LASTFM_API_KEY, BuildConfig.LASTFM_API_SECRET)
+            val BundledLastFmKeys = AudioscrobblerKeys("", "")
         }
     }
 

@@ -6,7 +6,6 @@ import io.github.aedev.flow.auth.account.AccountRecordStore
 import io.github.aedev.flow.data.local.PlaylistRepository
 import io.github.aedev.flow.data.local.entity.PlaylistEntity
 import io.github.aedev.flow.data.model.Video
-import io.github.aedev.flow.sync.apply.SyncChangeLedgerStore
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -24,7 +23,6 @@ class KeptPlaylists
     constructor(
         @param:ApplicationContext private val context: Context,
         private val playlists: PlaylistRepository,
-        private val syncLedger: SyncChangeLedgerStore,
     ) {
         private val store =
             AccountRecordStore({ File(context.noBackupFilesDir, FOLDER) }, MapSerializer(String.serializer(), Int.serializer()))
@@ -52,7 +50,7 @@ class KeptPlaylists
         ) {
             val kept = store.read(account).orEmpty().filterKeys { it in listed }
             if (kept.isEmpty()) return
-            val synced = syncLedger.load(SyncChangeLedgerStore.PLAYLISTS).entries.keys
+            val synced = emptySet<String>()
             val released = mutableSetOf<String>()
             kept.entries.forEachIndexed { index, (id, contents) ->
                 val entity = playlists.getPlaylistEntity(id) ?: return@forEachIndexed

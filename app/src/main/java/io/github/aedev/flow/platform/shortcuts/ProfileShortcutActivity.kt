@@ -8,7 +8,6 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import dagger.Lazy
 import io.github.aedev.flow.MainActivity
-import io.github.aedev.flow.applock.AppLock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,15 +29,13 @@ object ProfileShortcutRequest {
     }
 }
 
-/** Opens the profile a shortcut asks for once Flow is unlocked, and keeps the launcher's shortcuts current. */
+/** Opens the profile a shortcut asks for, and keeps the launcher's shortcuts current. */
 internal fun ComponentActivity.followProfileShortcuts(
     shortcuts: Lazy<ProfileShortcuts>,
-    appLock: AppLock,
     switchTo: (String) -> Unit,
 ) {
     lifecycleScope.launch {
         ProfileShortcutRequest.pending.filterNotNull().collect { profileId ->
-            appLock.awaitUnlocked()
             ProfileShortcutRequest.consume(profileId)
             switchTo(profileId)
         }

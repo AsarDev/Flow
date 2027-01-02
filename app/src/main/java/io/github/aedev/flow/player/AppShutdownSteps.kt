@@ -10,10 +10,6 @@ import io.github.aedev.flow.data.recommendation.FlowNeuroEngine
 import io.github.aedev.flow.data.recommendation.music.MusicBrainEngine
 import io.github.aedev.flow.data.scrobble.Scrobbler
 import io.github.aedev.flow.data.stats.VideoStatsRecorder
-import io.github.aedev.flow.discord.DiscordPresenceController
-import io.github.aedev.flow.sync.SyncManager
-import io.github.aedev.flow.sync2.service.LinkedSync
-import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 /** The steps a profile switch and the sleep timer's Close app share, on a device. */
@@ -27,13 +23,10 @@ class AppShutdownSteps
         private val musicBrainEngine: MusicBrainEngine,
         private val neuroEngine: FlowNeuroEngine,
         private val videoStats: VideoStatsRecorder,
-        private val discord: DiscordPresenceController,
-        private val sync: dagger.Lazy<SyncManager>,
-        private val linked: dagger.Lazy<LinkedSync>,
         private val backups: dagger.Lazy<BackupCoordinator>,
         private val downloadDao: DownloadDao,
     ) : CloseAppSteps {
-        val syncing: Boolean get() = sync.get().isBusy || linked.get().syncing.value
+        val syncing: Boolean get() = false
 
         val backingUp: Boolean get() = backups.get().isRunning
 
@@ -53,18 +46,13 @@ class AppShutdownSteps
             videoStats.awaitWrites()
         }
 
-        // Discord would show the last track until its gateway noticed the process was gone.
-        override suspend fun endDiscord() {
-            withTimeoutOrNull(DISCORD_TIMEOUT_MS) { discord.endForSwitch() }
-        }
+        override suspend fun endDiscord() = Unit
 
         override fun removeTasks() {
             context.getSystemService(ActivityManager::class.java)?.appTasks?.forEach { it.finishAndRemoveTask() }
         }
 
-        override suspend fun keepsProcess(): Boolean = syncing || backingUp || downloadDao.hasQueuedDownloads()
+        override suspend fun keepsProcess(): Boolean = backingUp || downloadDao.hasQueuedDownloads()
 
         override fun endProcess() = Runtime.getRuntime().exit(0)
     }
-
-private const val DISCORD_TIMEOUT_MS = 2_000L

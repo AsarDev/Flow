@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import io.github.aedev.flow.applock.AppLock
 import io.github.aedev.flow.data.contentfilter.aislist.AiListRepository
 import io.github.aedev.flow.data.local.AppUiModePreferences
 import io.github.aedev.flow.data.local.PlayerPreferences
@@ -40,7 +39,6 @@ import io.github.aedev.flow.platform.DeviceFormFactorDetector
 import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.ui.FlowApp
 import io.github.aedev.flow.ui.IncomingLinks
-import io.github.aedev.flow.ui.components.applock.AppLockScreen
 import io.github.aedev.flow.ui.components.profiles.AccountPrompts
 import io.github.aedev.flow.ui.components.profiles.ProfileSwitchingOverlay
 import io.github.aedev.flow.ui.components.shared.AppHaptics
@@ -71,7 +69,6 @@ internal fun FlowRoot(
     aiList: AiListRepository,
     watchProgress: WatchProgressStore,
     appIconController: AppIconController,
-    appLock: AppLock,
     onUiRoot: (AppUiRoot) -> Unit,
     accountPrompts: AccountPrompts? = null,
 ) {
@@ -79,7 +76,6 @@ internal fun FlowRoot(
     // composes once in the right theme instead of twice. The same for the app lock, so nothing
     // shows for a frame before it.
     val theme = storedTheme.collectAsState().value ?: return
-    val locked = appLock.locked.collectAsState().value ?: return
     val isInPip by GlobalPlayerState.isInPipMode.collectAsState()
 
     val context = LocalContext.current
@@ -116,7 +112,6 @@ internal fun FlowRoot(
                     report = pendingCrashLog!!,
                     onContinue = { pendingCrashLog = null },
                 )
-                if (locked) AppLockScreen(appLock)
             }
         }
         return
@@ -148,8 +143,7 @@ internal fun FlowRoot(
                                     .semantics { testTagsAsResourceId = true },
                         ) {
                             // PiP shows only what is already playing, so the lock waits for the full app.
-                            val showLock = locked && !isInPip
-                            Box(Modifier.fillMaxSize().hiddenBehindLock(showLock)) {
+                            Box(Modifier.fillMaxSize()) {
                                 if (appUiRoot == AppUiRoot.MOBILE) PreAndroid9FocusHolder()
                                 // 1. MAIN APP (Home/NavHost)
                                 // This loads *behind* the splash screen immediately.
@@ -197,7 +191,6 @@ internal fun FlowRoot(
                                     },
                                 )
                             }
-                            if (showLock) AppLockScreen(appLock)
                         }
                     }
                 }

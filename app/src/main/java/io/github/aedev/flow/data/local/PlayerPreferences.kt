@@ -6,8 +6,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.core.Preferences
-import io.github.aedev.flow.applock.AppLockSettings
-import io.github.aedev.flow.applock.DEFAULT_APP_LOCK_DELAY_MINUTES
 import io.github.aedev.flow.data.account.HomeSource
 import io.github.aedev.flow.data.model.SponsorBlockCategories
 import io.github.aedev.flow.data.music.artwork.ArtworkLoopQuality
@@ -4355,34 +4353,6 @@ class PlayerPreferences(
         }
     }
 
-    /** The app lock, for the whole device: a profile switch must not be a way past it. */
-    val appLockSettings: Flow<AppLockSettings> =
-        context.devicePreferencesDataStore.data
-            .map { preferences ->
-                AppLockSettings(
-                    enabled = preferences[DeviceKeys.APP_LOCK_ENABLED] ?: false,
-                    delayMinutes = preferences[DeviceKeys.APP_LOCK_DELAY_MINUTES] ?: DEFAULT_APP_LOCK_DELAY_MINUTES,
-                    hideInRecents = preferences[DeviceKeys.APP_LOCK_HIDE_IN_RECENTS] ?: false,
-                )
-            }.distinctUntilChanged()
-
-    suspend fun setAppLockEnabled(enabled: Boolean) {
-        context.devicePreferencesDataStore.edit { preferences ->
-            preferences[DeviceKeys.APP_LOCK_ENABLED] = enabled
-        }
-    }
-
-    suspend fun setAppLockDelayMinutes(minutes: Int) {
-        context.devicePreferencesDataStore.edit { preferences ->
-            preferences[DeviceKeys.APP_LOCK_DELAY_MINUTES] = minutes
-        }
-    }
-
-    suspend fun setAppLockHideInRecents(hide: Boolean) {
-        context.devicePreferencesDataStore.edit { preferences ->
-            preferences[DeviceKeys.APP_LOCK_HIDE_IN_RECENTS] = hide
-        }
-    }
 
     /** The music player's repeat mode, as Media3's own Player.REPEAT_MODE_* value. */
     val musicRepeatMode: Flow<Int> =
