@@ -52,6 +52,12 @@ import io.github.aedev.flow.ui.utils.backdropBlur
 import kotlin.math.roundToInt
 
 private const val SCRUB_SCALE = 1.035f
+private const val LIQUID_GROW_HEIGHT_DP = 9f
+private const val LIQUID_INSET_X_DP = 6f
+private const val LIQUID_INSET_Y_DP = 5f
+private const val LIQUID_LIFT_DAMPING = 0.52f
+private const val LIQUID_LIFT_STIFFNESS = 380f
+private const val LIQUID_MOTION_EPSILON = 0.02f
 
 /** One slot of the floating bar: a tab, or the "More" slot when [tab] is null. */
 private data class FloatingNavSlot(
