@@ -412,11 +412,23 @@ fun FlowApp(
                 miniPlayerBesideShrunkBar =
                     bottomNavLook.style == NavBarStyle.FLOATING && bottomNavLook.scroll == NavBarScroll.SHRINK && bottomNavLook.miniBeside,
             )
+        val activityHomeViewModel: HomeViewModel? = activity?.let { hiltViewModel(it) }
+        val activityShortsViewModel: io.github.aedev.flow.ui.screens.shorts.ShortsViewModel? = activity?.let { hiltViewModel(it) }
+        val baseTabTap =
+            navController.tabTapHandler(currentTab, ownerTab, navigationTabs, defaultTab, currentRoute, navTransitions, tabTapGoesBack)
         FlowNavigationChrome(
             tabs = navigationTabs,
             selectedTab = ownerTab,
-            onTabSelected =
-                navController.tabTapHandler(currentTab, ownerTab, navigationTabs, defaultTab, currentRoute, navTransitions, tabTapGoesBack),
+            onTabSelected = { tapped ->
+                if (tapped == currentTab) {
+                    when (tapped) {
+                        FlowTab.Home -> activityHomeViewModel?.refreshFeed()
+                        FlowTab.Shorts -> activityShortsViewModel?.retry(io.github.aedev.flow.data.shorts.queue.ShortsQueueSource.Feed)
+                        else -> Unit
+                    }
+                }
+                baseTabTap(tapped)
+            },
             barVisible = barComposed,
             barCovered = isPlayerCoveringContent,
             barCoveredFraction = { if (playerVisible) 1f - playerSheetState.fraction else 0f },
@@ -450,11 +462,12 @@ fun FlowApp(
                                 .nestedScroll(navScrollState.nestedScrollConnection),
                     ) {
                         if (needsOnboarding != null) {
-                            val homeViewModel: HomeViewModel = hiltViewModel(activity!!)
-                            val shortsViewModel: io.github.aedev.flow.ui.screens.shorts.ShortsViewModel = hiltViewModel(activity)
+                            val homeViewModel: HomeViewModel = activityHomeViewModel ?: hiltViewModel(activity!!)
+                            val shortsViewModel: io.github.aedev.flow.ui.screens.shorts.ShortsViewModel =
+                                activityShortsViewModel ?: hiltViewModel(activity!!)
                             LaunchedEffect(homeViewModel, shortsViewModel) {
                                 homeViewModel.initialize(context.applicationContext)
-                                kotlinx.coroutines.delay(600L)
+                                kotlinx.coroutines.delay(500L)
                                 shortsViewModel.load(io.github.aedev.flow.data.shorts.queue.ShortsQueueSource.Feed)
                             }
 

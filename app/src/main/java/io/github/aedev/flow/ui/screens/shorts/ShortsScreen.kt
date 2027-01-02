@@ -192,20 +192,25 @@ fun ShortsScreen(
                     isScrolling = { pagerState.isScrollInProgress },
                 )
 
-                VerticalPager(
-                    state = pagerState,
-                    modifier =
-                        Modifier.fillMaxSize().shortsKeyboardShortcuts(
-                            enabled = !screenSheetOpen && !isInPip,
-                            pagerState = pagerState,
-                            shortIdAt = { uiState.shorts.getOrNull(it)?.id },
-                            playerPreferences = playerPreferences,
-                            onHoldChange = { keyHoldActive = it },
-                        ),
-                    flingBehavior = PagerDefaults.flingBehavior(state = pagerState, snapPositionalThreshold = 0.28f),
-                    beyondViewportPageCount = 1,
-                    key = { uiState.shorts[it].id },
-                ) { page ->
+                io.github.aedev.flow.ui.components.shared.FlowPullToRefreshBox(
+                    isRefreshing = uiState.isLoading,
+                    onRefresh = { viewModel.retry(source) },
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    VerticalPager(
+                        state = pagerState,
+                        modifier =
+                            Modifier.fillMaxSize().shortsKeyboardShortcuts(
+                                enabled = !screenSheetOpen && !isInPip,
+                                pagerState = pagerState,
+                                shortIdAt = { uiState.shorts.getOrNull(it)?.id },
+                                playerPreferences = playerPreferences,
+                                onHoldChange = { keyHoldActive = it },
+                            ),
+                        flingBehavior = PagerDefaults.flingBehavior(state = pagerState, snapPositionalThreshold = 0.28f),
+                        beyondViewportPageCount = 1,
+                        key = { uiState.shorts[it].id },
+                    ) { page ->
                     val short = uiState.shorts[page]
                     ShortsReelPage(
                         short = short,
@@ -241,6 +246,7 @@ fun ShortsScreen(
                                 },
                             ),
                     )
+                    }
                 }
 
                 if (uiState.isLoadingMore && !isInPip) {

@@ -106,12 +106,16 @@ internal fun YouTubeAccountScreen(
             onDismiss = viewModel::staySignedIn,
         )
     }
-    SettingsPage(
-        title = stringResource(R.string.auth_account_title),
-        onBack = onBack,
-        snackbarHostState = snackbarHostState,
-        modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+    Surface(
+        color = MaterialTheme.colorScheme.background,
+        modifier = Modifier.fillMaxWidth(),
     ) {
+        SettingsPage(
+            title = stringResource(R.string.auth_account_title),
+            onBack = onBack,
+            snackbarHostState = snackbarHostState,
+            modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+        ) {
         item("auth.account.card") {
             val channels by viewModel.channels.collectAsStateWithLifecycle()
             val loading by viewModel.loadingChannels.collectAsStateWithLifecycle()
@@ -213,6 +217,7 @@ internal fun YouTubeAccountScreen(
                     onClick = viewModel::signOut,
                 )
             }
+        }
         }
     }
 }

@@ -144,14 +144,13 @@ fun SettingsHost(
     }
 
     CompositionLocalProvider(LocalNewSettings provides rememberNewSettings()) {
-        val enterEase = remember { androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f) }
-        val exitEase = remember { androidx.compose.animation.core.CubicBezierEasing(0.4f, 0f, 0.2f, 1f) }
+        val calmEase = androidx.compose.animation.core.FastOutSlowInEasing
         NavigableListDetailPaneScaffold(
             navigator = navigator,
             listPane = {
                 AnimatedPane(
-                    enterTransition = fadeIn(androidx.compose.animation.core.tween(240, easing = enterEase)),
-                    exitTransition = fadeOut(androidx.compose.animation.core.tween(200, easing = exitEase)),
+                    enterTransition = fadeIn(androidx.compose.animation.core.tween(320, easing = calmEase)),
+                    exitTransition = fadeOut(androidx.compose.animation.core.tween(240, easing = calmEase)),
                     modifier = Modifier.focusRequester(listFocus).dpadFocusGroup(),
                 ) {
                     SettingsHomeScreen(
@@ -168,16 +167,14 @@ fun SettingsHost(
                 AnimatedPane(
                     enterTransition =
                         androidx.compose.animation.scaleIn(
-                            initialScale = 0.08f,
-                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.35f),
-                            animationSpec = androidx.compose.animation.core.tween(560, easing = enterEase),
-                        ) + fadeIn(androidx.compose.animation.core.tween(260, easing = enterEase)),
+                            initialScale = 0.96f,
+                            animationSpec = androidx.compose.animation.core.tween(380, easing = calmEase),
+                        ) + fadeIn(androidx.compose.animation.core.tween(340, easing = calmEase)),
                     exitTransition =
                         androidx.compose.animation.scaleOut(
-                            targetScale = 0.08f,
-                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.35f),
-                            animationSpec = androidx.compose.animation.core.tween(500, easing = exitEase),
-                        ) + fadeOut(androidx.compose.animation.core.tween(180, delayMillis = 280, easing = exitEase)),
+                            targetScale = 0.97f,
+                            animationSpec = androidx.compose.animation.core.tween(280, easing = calmEase),
+                        ) + fadeOut(androidx.compose.animation.core.tween(240, easing = calmEase)),
                     modifier =
                         if (dpad) {
                             Modifier
@@ -195,15 +192,14 @@ fun SettingsHost(
                         transitionSpec = {
                             (
                                 androidx.compose.animation.scaleIn(
-                                    initialScale = 0.08f,
-                                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.35f),
-                                    animationSpec = androidx.compose.animation.core.tween(560, easing = enterEase),
-                                ) + fadeIn(androidx.compose.animation.core.tween(260, easing = enterEase))
+                                    initialScale = 0.96f,
+                                    animationSpec = androidx.compose.animation.core.tween(380, easing = calmEase),
+                                ) + fadeIn(androidx.compose.animation.core.tween(340, easing = calmEase))
                             ) togetherWith (
                                 androidx.compose.animation.scaleOut(
-                                    targetScale = 0.92f,
-                                    animationSpec = androidx.compose.animation.core.tween(220, easing = exitEase),
-                                ) + fadeOut(androidx.compose.animation.core.tween(180, easing = exitEase))
+                                    targetScale = 0.97f,
+                                    animationSpec = androidx.compose.animation.core.tween(280, easing = calmEase),
+                                ) + fadeOut(androidx.compose.animation.core.tween(240, easing = calmEase))
                             )
                         },
                         contentKey = { it.destination },
