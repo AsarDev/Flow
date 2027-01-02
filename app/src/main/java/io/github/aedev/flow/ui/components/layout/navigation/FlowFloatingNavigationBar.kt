@@ -243,7 +243,25 @@ private fun FloatingNavRow(
     val motion = MaterialTheme.motionScheme
     val colors = ShortNavigationBarItemDefaults.colors()
     val target = if (scrub.hover >= 0) scrub.hover else open.coerceAtLeast(0)
-    val indicator = rememberTravellingSpan(target.toFloat(), bouncy)
+    // NEWTUBE(liquid) port: always run the lift & stretch physics in Floating mode when moving/scrubbing.
+    val indicator = rememberTravellingSpan(target.toFloat(), bouncy = bouncy || scrub.scrubbing)
+    val liftSpring =
+        androidx.compose.animation.core.spring<Float>(
+            dampingRatio = LIQUID_LIFT_DAMPING,
+            stiffness = LIQUID_LIFT_STIFFNESS,
+        )
+    val isMoving by remember(indicator, scrub) {
+        androidx.compose.runtime.derivedStateOf {
+            scrub.scrubbing ||
+                kotlin.math.abs(indicator.target - indicator.start) > LIQUID_MOTION_EPSILON ||
+                kotlin.math.abs(indicator.target - indicator.end) > LIQUID_MOTION_EPSILON
+        }
+    }
+    val lift by animateFloatAsState(
+        targetValue = if (isMoving) 1f else 0f,
+        animationSpec = liftSpring,
+        label = "liquidNavLift",
+    )
     val placed = remember { PlacedNavItems() }
     val currentSelect by rememberUpdatedState(onSelect)
     val scrubModifier =
@@ -253,7 +271,8 @@ private fun FloatingNavRow(
             itemAt = { x, _ -> geometry.itemAt(x) },
             onSelect = onSelect,
         )
-    val indicatorColor = colors.selectedIndicatorColor
+    val indicatorBase = colors.selectedIndicatorColor
+    val rimColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
     val belowNames = geometry.names == FloatingNavNames.BELOW
 
     Layout(
@@ -261,15 +280,15 @@ private fun FloatingNavRow(
             slots.forEachIndexed { index, slot ->
                 key(slot.tab, slot.name) {
                     val selected = index == open
-                    val target = geometry.widths.getOrElse(index) { 0f }
-                    val width = animateFloatAsState(target, motion.defaultSpatialSpec(), label = "navItemWidth")
+                    val targetWidth = geometry.widths.getOrElse(index) { 0f }
+                    val width = animateFloatAsState(targetWidth, motion.defaultSpatialSpec(), label = "navItemWidth")
                     FloatingNavItem(
                         icon = slot.tab?.icon(selected) ?: Icons.Filled.MoreHoriz,
                         name = slot.name,
                         selected = selected,
                         names = geometry.names,
                         width = width,
-                        namedWidth = target,
+                        namedWidth = targetWidth,
                         contentColor =
                             when {
                                 !selected -> colors.unselectedIconColor
@@ -288,11 +307,15 @@ private fun FloatingNavRow(
                 .drawBehind {
                     val placement = placed.current
                     if (open < 0 || placement.starts.isEmpty()) return@drawBehind
-                    val height = size.height * indicator.heightScale
+                    val liftProgress = lift.coerceIn(0f, 1.35f)
+                    val growPx = LIQUID_GROW_HEIGHT_DP.dp.toPx() * liftProgress
+                    val baseHeight = (size.height - LIQUID_INSET_Y_DP.dp.toPx() * 2f).coerceAtLeast(24f)
+                    val height = (baseHeight + growPx) * indicator.heightScale
+                    val insetX = LIQUID_INSET_X_DP.dp.toPx() * (1f - liftProgress.coerceAtMost(1f) * 0.5f)
                     val stretched =
                         stretchSpan(
-                            start = indicatorEdge(indicator.start, placement.starts, placement.widths, end = false),
-                            end = indicatorEdge(indicator.end, placement.starts, placement.widths, end = true),
+                            start = indicatorEdge(indicator.start, placement.starts, placement.widths, end = false) + insetX,
+                            end = indicatorEdge(indicator.end, placement.starts, placement.widths, end = true) - insetX,
                             scale = indicator.widthScale,
                         )
                     val span = fitIndicator(unpackFloat1(stretched), unpackFloat2(stretched), placement.total, minWidth = height)
@@ -303,12 +326,24 @@ private fun FloatingNavRow(
                         end = size.width - start
                         start = mirroredStart
                     }
+                    val top = (size.height - height) / 2f
+                    val radius = CornerRadius(height / 2f)
+                    val pillAlpha = (0.85f + 0.15f * liftProgress.coerceIn(0f, 1f)).coerceAtMost(1f)
                     drawRoundRect(
-                        color = indicatorColor,
-                        topLeft = Offset(start, (size.height - height) / 2f),
+                        color = indicatorBase.copy(alpha = indicatorBase.alpha * pillAlpha),
+                        topLeft = Offset(start, top),
                         size = Size(end - start, height),
-                        cornerRadius = CornerRadius(height / 2f),
+                        cornerRadius = radius,
                     )
+                    if (liftProgress > 0.04f) {
+                        drawRoundRect(
+                            color = rimColor.copy(alpha = rimColor.alpha * liftProgress.coerceIn(0f, 1f)),
+                            topLeft = Offset(start, top),
+                            size = Size(end - start, height),
+                            cornerRadius = radius,
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+                        )
+                    }
                 }.then(scrubModifier),
     ) { measurables, constraints ->
         val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity)) }
