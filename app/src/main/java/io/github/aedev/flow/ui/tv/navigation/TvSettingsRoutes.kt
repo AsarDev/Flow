@@ -10,9 +10,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import io.github.aedev.flow.ui.components.settings.SettingsDestination
 import io.github.aedev.flow.ui.components.settings.SettingsTarget
-import io.github.aedev.flow.ui.screens.recap.RecapRoutes
-import io.github.aedev.flow.ui.screens.recap.RecapScreen
-import io.github.aedev.flow.ui.screens.recap.story.RecapStoryScreen
 import io.github.aedev.flow.ui.screens.settings.SettingsHost
 import io.github.aedev.flow.ui.screens.settings.SettingsHostOptions
 import io.github.aedev.flow.ui.screens.settings.about.DonationsScreen
@@ -37,48 +34,6 @@ internal fun NavGraphBuilder.tvSettingsRoutes(navController: NavHostController) 
     composable(UPDATE_ROUTE) {
         TvScreenFrame { UpdateScreen(onClose = { navController.popBackStack() }) }
     }
-    composable(
-        route = RecapRoutes.STATS,
-        arguments =
-            listOf(
-                navArgument(RecapRoutes.ARG_PERIOD) {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                },
-            ),
-    ) { backStackEntry ->
-        TvScreenFrame {
-            RecapScreen(
-                onBack = { navController.popBackStack() },
-                onPlayStory = { period, source -> navController.navigate(RecapRoutes.story(period, source)) },
-                startAt = RecapRoutes.decode(backStackEntry.arguments?.getString(RecapRoutes.ARG_PERIOD)),
-            )
-        }
-    }
-    composable(
-        route = RecapRoutes.STORY,
-        arguments =
-            listOf(
-                navArgument(RecapRoutes.ARG_PERIOD) { type = NavType.StringType },
-                navArgument(RecapRoutes.ARG_SOURCE) {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                },
-            ),
-    ) { backStackEntry ->
-        val period = RecapRoutes.decode(backStackEntry.arguments?.getString(RecapRoutes.ARG_PERIOD))
-        if (period == null) {
-            LaunchedEffect(Unit) { navController.popBackStack() }
-        } else {
-            RecapStoryScreen(
-                period = period,
-                source = RecapRoutes.decodeSource(backStackEntry.arguments?.getString(RecapRoutes.ARG_SOURCE)),
-                onClose = { navController.popBackStack() },
-            )
-        }
-    }
 }
 
 @Composable
@@ -101,7 +56,6 @@ private fun TvSettings(
             start = start,
             onExit = { navController.popBackStack() },
             onOpenDonations = { navController.navigate(TvRoutes.DONATIONS) },
-            onOpenRecap = { navController.navigate(RecapRoutes.stats()) },
             onOpenUpdate = { navController.navigate(UPDATE_ROUTE) },
             options = options,
         )

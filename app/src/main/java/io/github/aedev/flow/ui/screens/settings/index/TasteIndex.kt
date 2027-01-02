@@ -30,14 +30,6 @@ internal object TasteIndex {
     val hidden = entry("hidden", R.string.taste_hidden_title)
     val remembered = entry("remembered_channels", R.string.taste_remembered_header)
     val clearRemembered = entry("clear_remembered", R.string.taste_remembered_clear, R.string.taste_remembered_header)
-    val recap =
-        SettingEntry(
-            key = "taste.recap",
-            title = R.string.recap_title,
-            summary = R.string.recap_summary,
-            keywords = R.string.recap_keywords,
-            destination = page,
-        )
     val engineInteractions = entry("engine.interactions", R.string.metric_interactions, R.string.diagnostics_engine_header)
     val engineTopics = entry("engine.topics", R.string.metric_topics, R.string.diagnostics_engine_header)
     val engineChannels = entry("engine.channels", R.string.metric_channels, R.string.diagnostics_engine_header)
@@ -56,7 +48,6 @@ internal object TasteIndex {
 
     val all =
         listOf(
-            recap,
             shape,
             interests,
             narrow,

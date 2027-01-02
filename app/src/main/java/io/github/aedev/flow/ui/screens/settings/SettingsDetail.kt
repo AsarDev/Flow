@@ -53,7 +53,6 @@ internal fun SettingsDetail(
     target: SettingsTarget,
     onBack: (() -> Unit)?,
     onNavigate: (SettingsTarget) -> Unit,
-    onOpenRecap: () -> Unit,
     options: SettingsHostOptions = SettingsHostOptions(),
 ) {
     options.pages[target.destination]?.let { page ->
@@ -68,7 +67,7 @@ internal fun SettingsDetail(
         }
 
         SettingsDestination.TASTE -> {
-            TasteScreen(onBack = onBack, highlight = target.highlight, onNavigate = onNavigate, onOpenRecap = onOpenRecap)
+            TasteScreen(onBack = onBack, highlight = target.highlight, onNavigate = onNavigate)
         }
 
         SettingsDestination.INTERESTS -> {

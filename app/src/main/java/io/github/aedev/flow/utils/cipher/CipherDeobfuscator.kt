@@ -2,24 +2,19 @@ package io.github.aedev.flow.utils.cipher
 
 import android.content.Context
 import android.net.Uri
-import android.os.SystemClock
 import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import meow.nyx.quackjs.PlayerProgram
 
 /**
  * This is based and ported from Metrolist,
  * see https://github.com/MetrolistGroup/Metrolist for the original code and license.
  *
- * Main cipher deobfuscation orchestrator for YouTube stream URLs.
- *
- * Handles both signature deobfuscation (for signatureCipher streams) and
- * n-parameter transformation (for throttle avoidance / 403 fix). QuackJS runs the player script's
- * own functions in Kotlin; the WebView is only built when QuackJS cannot read a player.
+ * Fallback cipher deobfuscation orchestrator for YouTube stream URLs when MeeTube (j2v8) is not
+ * serving the stream directly. Uses the on-demand [CipherWebView] fallback.
  */
 object CipherDeobfuscator {
     private const val TAG = "Flow_CipherDeobfusc"
@@ -48,16 +43,6 @@ object CipherDeobfuscator {
 
     @Volatile
     private var refetchedForHash: String? = null
-
-    private val programMutex = Mutex()
-
-    // Lives as long as the cached signature timestamp: the two must come from the same player.
-    @Volatile
-    private var compiledProgram: CompiledProgram? = null
-
-    private class CompiledProgram(
-        val program: PlayerProgram?,
-    )
 
     /**
      * The player script whose signature and n-function the patterns in [FunctionNameExtractor]
@@ -96,67 +81,27 @@ object CipherDeobfuscator {
      * has none this build can find or the function failed.
      */
     suspend fun deobfuscateSignature(signature: String): String? =
-        programSolve("signature") { it.decipherSignature(signature) }?.takeIf { it != signature }
-            ?: try {
-                val webView = webViewMutex.withLock { getOrCreateWebView(forceRefresh = false) }
-                webView?.takeIf { it.sigFunctionAvailable }?.decipherSignature(signature)?.takeIf { it != signature }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "Signature decipher failed: ${e.message}")
-                null
-            }
+        try {
+            val webView = webViewMutex.withLock { getOrCreateWebView(forceRefresh = false) }
+            webView?.takeIf { it.sigFunctionAvailable }?.decipherSignature(signature)?.takeIf { it != signature }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Signature decipher failed: ${e.message}")
+            null
+        }
 
     /** The hash of the player script whose signature timestamp the web `/player` requests carry. */
     suspend fun playerHash(): String? = PlayerJsFetcher.getPlayerJs()?.second
 
-    /** Reads the player script now, which takes seconds once per process, so the first stream that needs it does not wait. */
+    /** No-op: MeeTube/j2v8 handles stream extraction; WebView fallback is built lazily only if needed. */
     suspend fun warmUp() {
-        playerProgram()
+        ensureSignatureTimestamp()
     }
 
     fun invalidateSignatureTimestamp() {
         Log.d(TAG, "Invalidating signature timestamp")
         cachedSignatureTimestamp = null
-        compiledProgram = null
-    }
-
-    /** [solve] on the compiled player script, or null when QuackJS cannot read it or the call fails. */
-    private suspend fun programSolve(
-        what: String,
-        solve: (PlayerProgram) -> String,
-    ): String? {
-        val program = playerProgram() ?: return null
-        return try {
-            solve(program)
-        } catch (e: Exception) {
-            Log.w(TAG, "QuackJS $what failed: ${e.message}")
-            null
-        }
-    }
-
-    private suspend fun playerProgram(): PlayerProgram? {
-        compiledProgram?.let { return it.program }
-        return programMutex.withLock {
-            compiledProgram?.let { return@withLock it.program }
-            val (playerJs, hash) = PlayerJsFetcher.getPlayerJs() ?: return@withLock null
-            val program =
-                withContext(Dispatchers.Default) {
-                    try {
-                        val started = SystemClock.elapsedRealtime()
-                        PlayerProgram.compile(playerJs).also {
-                            Log.i(TAG, "QuackJS read player $hash in ${SystemClock.elapsedRealtime() - started} ms")
-                        }
-                    } catch (e: Exception) {
-                        Log.e(TAG, "QuackJS cannot read player $hash: ${e.message}")
-                        null
-                    }
-                }
-            compiledProgram = CompiledProgram(program)
-            // A request has to carry the timestamp of the player that solves its streams.
-            program?.signatureTimestamp?.let { cachedSignatureTimestamp = it }
-            program
-        }
     }
 
     /**
@@ -185,8 +130,6 @@ object CipherDeobfuscator {
         val nValueEncoded = nMatch.groupValues[1]
         val nValue = Uri.decode(nValueEncoded)
         Log.d(TAG, "N-param: encoded=$nValueEncoded, decoded=$nValue")
-
-        programSolve("n") { it.transformN(nValue) }?.let { return url.withN(it) }
 
         val webView =
             webViewMutex.withLock { getOrCreateWebView(forceRefresh = false) } ?: run {

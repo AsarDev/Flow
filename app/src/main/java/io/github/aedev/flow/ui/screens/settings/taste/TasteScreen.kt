@@ -43,7 +43,6 @@ internal fun TasteScreen(
     onBack: (() -> Unit)?,
     highlight: String?,
     onNavigate: (SettingsTarget) -> Unit,
-    onOpenRecap: () -> Unit,
     viewModel: TasteViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -110,7 +109,6 @@ internal fun TasteScreen(
                 onOpenHidden = { onNavigate(SettingsTarget(SettingsDestination.HIDDEN_CONTENT)) },
                 onOpenFavouriteArtists = { onNavigate(SettingsTarget(SettingsDestination.FAVOURITE_ARTISTS)) },
                 onOpenDiscoverChannels = { onNavigate(SettingsTarget(SettingsDestination.DISCOVER_CHANNELS)) },
-                onOpenRecap = onOpenRecap,
                 onExportVideo = { exportVideo.launch("flow_video_profile_${LocalDate.now()}.json") }.takeIf { canPickFile },
                 onImportVideo = { importVideo.launch(arrayOf(JSON)) }.takeIf { canPickFile },
                 onResetVideo = { confirmReset = ResetKind.VIDEO },

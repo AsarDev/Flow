@@ -374,9 +374,6 @@ dependencies {
     implementation(project(":mediaserviceinterfaces"))
     implementation(project(":youtubeapi"))
 
-    // The player script's signature and n functions, run without a WebView or JS engine
-    implementation(libs.quackjs)
-
     // Ktor (Managed in libs.versions.toml)
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.okhttp)

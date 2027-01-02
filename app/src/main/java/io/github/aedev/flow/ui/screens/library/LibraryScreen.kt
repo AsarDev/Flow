@@ -31,7 +31,6 @@ import io.github.aedev.flow.data.account.AccountList
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.data.music.DownloadedTrack
 import io.github.aedev.flow.data.music.model.MusicTrack
-import io.github.aedev.flow.data.stats.RecapPeriod
 import io.github.aedev.flow.data.video.DownloadedVideo
 import io.github.aedev.flow.ui.OnTabReselected
 import io.github.aedev.flow.ui.components.layout.flowBottomContentPadding
@@ -65,7 +64,6 @@ fun LibraryScreen(
     onNavigateToNotes: () -> Unit,
     onNavigateToSavedComments: () -> Unit,
     onManageData: () -> Unit,
-    onOpenRecap: (RecapPeriod?) -> Unit,
     onVideoClick: (Video) -> Unit,
     onHistoryVideoClick: (Video) -> Unit,
     onMusicClick: (MusicTrack, List<MusicTrack>, String) -> Unit,

@@ -6,7 +6,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.ClearAll
 import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PersonSearch
@@ -59,7 +58,6 @@ internal class TasteActions(
     val onOpenHidden: () -> Unit,
     val onOpenFavouriteArtists: () -> Unit,
     val onOpenDiscoverChannels: () -> Unit,
-    val onOpenRecap: () -> Unit,
     val onExportVideo: (() -> Unit)?,
     val onImportVideo: (() -> Unit)?,
     val onResetVideo: () -> Unit,
@@ -87,7 +85,6 @@ internal fun SettingsListScope.tasteContent(
     remembered(state.remembered, actions)
     state.music?.let(::music)
     group(key = "taste.more") {
-        nav(TasteIndex.recap, onClick = actions.onOpenRecap, icon = Icons.Outlined.Insights)
         nav(TasteIndex.hidden, onClick = actions.onOpenHidden, value = hiddenLabel, icon = Icons.Outlined.VisibilityOff)
         nav(
             DestinationIndex.entry(SettingsDestination.FAVOURITE_ARTISTS),

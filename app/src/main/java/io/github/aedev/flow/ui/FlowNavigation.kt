@@ -42,9 +42,6 @@ import io.github.aedev.flow.ui.screens.player.VideoPlayerViewModel
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
 import io.github.aedev.flow.ui.screens.playlists.PlaylistDetailScreen
 import io.github.aedev.flow.ui.screens.playlists.PlaylistsScreen
-import io.github.aedev.flow.ui.screens.recap.RecapRoutes
-import io.github.aedev.flow.ui.screens.recap.RecapScreen
-import io.github.aedev.flow.ui.screens.recap.story.RecapStoryScreen
 import io.github.aedev.flow.ui.screens.savedcomments.toVideo
 import io.github.aedev.flow.ui.screens.search.MAX_SEARCH_DEPTH
 import io.github.aedev.flow.ui.screens.search.SEARCH_DEPTH_ARG
@@ -214,7 +211,6 @@ fun NavGraphBuilder.flowAppGraph(
                 io.github.aedev.flow.R.string.library_downloads_label,
             )
         LibraryScreen(
-            onOpenRecap = { period -> navController.navigate(period?.let { RecapRoutes.story(it) } ?: RecapRoutes.stats()) },
             onNavigateToHistory = {
                 navController.navigate("history")
             },
@@ -362,51 +358,8 @@ fun NavGraphBuilder.flowAppGraph(
             start = SettingsTarget.decode(backStackEntry.arguments?.getString("target")),
             onExit = { navController.popBackStack() },
             onOpenDonations = { navController.navigate("donations") },
-            onOpenRecap = { navController.navigate(RecapRoutes.stats()) },
             onOpenUpdate = { navController.navigate(UPDATE_ROUTE) },
         )
-    }
-
-    page(
-        route = RecapRoutes.STATS,
-        arguments =
-            listOf(
-                navArgument(RecapRoutes.ARG_PERIOD) {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                },
-            ),
-    ) { backStackEntry ->
-        RecapScreen(
-            onBack = { navController.popBackStack() },
-            onPlayStory = { period, source -> navController.navigate(RecapRoutes.story(period, source)) },
-            startAt = RecapRoutes.decode(backStackEntry.arguments?.getString(RecapRoutes.ARG_PERIOD)),
-        )
-    }
-
-    page(
-        route = RecapRoutes.STORY,
-        arguments =
-            listOf(
-                navArgument(RecapRoutes.ARG_PERIOD) { type = NavType.StringType },
-                navArgument(RecapRoutes.ARG_SOURCE) {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                },
-            ),
-    ) { backStackEntry ->
-        val period = RecapRoutes.decode(backStackEntry.arguments?.getString(RecapRoutes.ARG_PERIOD))
-        if (period == null) {
-            LaunchedEffect(Unit) { navController.popBackStack() }
-        } else {
-            RecapStoryScreen(
-                period = period,
-                source = RecapRoutes.decodeSource(backStackEntry.arguments?.getString(RecapRoutes.ARG_SOURCE)),
-                onClose = { navController.popBackStack() },
-            )
-        }
     }
 
     page("donations") {
