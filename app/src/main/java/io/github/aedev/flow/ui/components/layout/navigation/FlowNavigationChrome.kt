@@ -3,8 +3,6 @@ package io.github.aedev.flow.ui.components.layout.navigation
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
@@ -201,7 +199,6 @@ private fun BoxScope.NavigationBarSlot(
 ) {
     val density = LocalDensity.current
     val bottomInsetPx = ShortNavigationBarDefaults.windowInsets.getBottom(density)
-    val motion = MaterialTheme.motionScheme
     val travelToBottom = remember { mutableFloatStateOf(0f) }
     val currentCoveredFraction by rememberUpdatedState(coveredFraction)
     // Under the expanded player the bar stays composed but unseen: it stops blurring the page there.
@@ -210,8 +207,8 @@ private fun BoxScope.NavigationBarSlot(
     AnimatedVisibility(
         visible = visible,
         modifier = Modifier.align(Alignment.BottomCenter),
-        enter = slideInVertically(motion.defaultSpatialSpec()) { it } + fadeIn(motion.defaultEffectsSpec()),
-        exit = slideOutVertically(motion.fastSpatialSpec()) { it } + fadeOut(motion.fastEffectsSpec()),
+        enter = fadeIn(androidx.compose.animation.core.tween(140)),
+        exit = fadeOut(androidx.compose.animation.core.tween(110)),
     ) {
         // While a video player is up the bar stays under it and rides its expand fraction down
         // off screen, measured from where the bar rests so the scroll-away offset is not counted.

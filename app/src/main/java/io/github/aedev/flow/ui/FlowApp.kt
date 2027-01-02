@@ -3,6 +3,7 @@ package io.github.aedev.flow.ui
 import android.app.Activity
 import android.app.ActivityManager
 import androidx.compose.animation.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -505,6 +506,10 @@ fun FlowApp(
                                         NavHost(
                                             navController = navController,
                                             startDestination = if (needsOnboarding == true) "onboarding" else defaultStartRoute,
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxSize()
+                                                    .background(androidx.compose.material3.MaterialTheme.colorScheme.background),
                                             enterTransition = navTransitions.enter,
                                             exitTransition = navTransitions.exit,
                                             popEnterTransition = navTransitions.popEnter,

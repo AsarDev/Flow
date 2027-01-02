@@ -28,12 +28,15 @@ object NavigationMotion {
     val ArtworkBounds: FiniteAnimationSpec<Rect> =
         spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = PAGE_SLIDE_STIFFNESS, visibilityThreshold = Rect.VisibilityThreshold)
 
-    /** Material's fade-through between top-level destinations: the old one leaves in the first 30%. */
+    /** Overlapping fade-out between top-level tabs: quick and fluid without a blank flash. */
     val TabFadeOut: FiniteAnimationSpec<Float> = tween(TAB_FADE_OUT_MS, easing = FastOutLinearInEasing)
 
-    /** The new destination of a fade-through, arriving over the remaining 70%. */
-    val TabFadeIn: FiniteAnimationSpec<Float> =
-        tween(TAB_FADE_TOTAL_MS - TAB_FADE_OUT_MS, delayMillis = TAB_FADE_OUT_MS, easing = LinearOutSlowInEasing)
+    /** The new tab fading straight in so switching feels buttery smooth. */
+    val TabFadeIn: FiniteAnimationSpec<Float> = tween(TAB_FADE_IN_MS, easing = LinearOutSlowInEasing)
+
+    /** Critically-damped glide for the bottom navigation pill indicator (zero wobble/overshoot). */
+    val TabIndicatorSlide: FiniteAnimationSpec<Float> =
+        spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = TAB_INDICATOR_STIFFNESS, visibilityThreshold = 0.001f)
 
     /**
      * The bar's tab highlight when it bounces: about 12% past its tab and back over some 400 ms. The scheme's fast
@@ -45,7 +48,8 @@ object NavigationMotion {
 
 private const val PAGE_SLIDE_STIFFNESS = 500f
 private const val PAGE_SLIDE_BRISK_STIFFNESS = 1400f
-private const val TAB_FADE_TOTAL_MS = 300
+private const val TAB_FADE_IN_MS = 150
 private const val TAB_FADE_OUT_MS = 90
+private const val TAB_INDICATOR_STIFFNESS = 480f
 private const val TAB_BOUNCE_DAMPING = 0.55f
 private const val TAB_BOUNCE_STIFFNESS = 380f

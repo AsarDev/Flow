@@ -308,9 +308,7 @@ fun VideoPlayerSurface(
                         if (oldPlayer === newPlayer && oldPlayer != null && !alreadyRenderingThisVideo) {
                             view.player = null
                         }
-                        if (alreadyRenderingThisVideo && newPlayer?.playbackState == Player.STATE_READY) {
-                            firstFrameVideoId = video.id
-                        } else if (!alreadyRenderingThisVideo) {
+                        if (!alreadyRenderingThisVideo) {
                             firstFrameVideoId = null
                         }
                         newPlayer?.addListener(videoSizeListener)

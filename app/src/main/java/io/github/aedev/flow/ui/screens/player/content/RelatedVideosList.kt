@@ -111,6 +111,8 @@ private fun LazyListScope.relatedVideoItems(
                     PlayerRelatedCardStyle.FULL_WIDTH -> {
                         MediaVideoCard(
                             video = relatedVideo,
+                            useInternalPadding = false,
+                            fullBleed = true,
                             onClick = { onVideoClick(relatedVideo) },
                             modifier = cardModifier,
                         )

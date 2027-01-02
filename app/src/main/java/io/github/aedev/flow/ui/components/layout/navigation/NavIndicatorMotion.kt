@@ -71,7 +71,6 @@ internal fun rememberTravellingSpan(
     target: Float,
     bouncy: Boolean = false,
 ): TravellingSpan {
-    val motion = MaterialTheme.motionScheme
     val span = remember { TravellingSpan(target) }
     LaunchedEffect(target, bouncy) {
         span.target = target
@@ -82,9 +81,8 @@ internal fun rememberTravellingSpan(
             span.centre.animateTo(target, NavigationMotion.TabHighlightBounce)
         } else {
             span.centre.snapTo(target)
-            val forward = target > span.startEdge.value
-            launch { span.startEdge.animateTo(target, if (forward) motion.defaultSpatialSpec() else motion.fastSpatialSpec()) }
-            launch { span.endEdge.animateTo(target, if (forward) motion.fastSpatialSpec() else motion.defaultSpatialSpec()) }
+            launch { span.startEdge.animateTo(target, NavigationMotion.TabIndicatorSlide) }
+            launch { span.endEdge.animateTo(target, NavigationMotion.TabIndicatorSlide) }
         }
     }
     return span
