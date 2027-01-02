@@ -1,8 +1,8 @@
 package io.github.aedev.flow.ui.theme
 
 import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
@@ -28,11 +28,11 @@ object NavigationMotion {
     val ArtworkBounds: FiniteAnimationSpec<Rect> =
         spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = PAGE_SLIDE_STIFFNESS, visibilityThreshold = Rect.VisibilityThreshold)
 
-    /** Overlapping fade-out between top-level tabs: quick and fluid without a blank flash. */
+    /** Overlapping fade-out between top-level tabs: quick and crisp without a blank flash. */
     val TabFadeOut: FiniteAnimationSpec<Float> = tween(TAB_FADE_OUT_MS, easing = FastOutLinearInEasing)
 
-    /** The new tab fading straight in so switching feels buttery smooth. */
-    val TabFadeIn: FiniteAnimationSpec<Float> = tween(TAB_FADE_IN_MS, easing = LinearOutSlowInEasing)
+    /** The new tab fading straight in so switching feels instant like YouTube. */
+    val TabFadeIn: FiniteAnimationSpec<Float> = tween(TAB_FADE_IN_MS, easing = FastOutSlowInEasing)
 
     /** Critically-damped glide for the bottom navigation pill indicator (zero wobble/overshoot). */
     val TabIndicatorSlide: FiniteAnimationSpec<Float> =
@@ -48,8 +48,8 @@ object NavigationMotion {
 
 private const val PAGE_SLIDE_STIFFNESS = 500f
 private const val PAGE_SLIDE_BRISK_STIFFNESS = 1400f
-private const val TAB_FADE_IN_MS = 150
-private const val TAB_FADE_OUT_MS = 90
+private const val TAB_FADE_IN_MS = 120
+private const val TAB_FADE_OUT_MS = 80
 private const val TAB_INDICATOR_STIFFNESS = 480f
 private const val TAB_BOUNCE_DAMPING = 0.55f
 private const val TAB_BOUNCE_STIFFNESS = 380f

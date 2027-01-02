@@ -1,9 +1,11 @@
 package io.github.aedev.flow.ui.components.layout.navigation
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.border
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -154,12 +156,36 @@ private fun FlowNavigationBarItem(
                     .clip(CircleShape)
                     .indication(interaction, ripple()),
             )
-            Icon(
-                imageVector = slot.tab?.icon(selected) ?: Icons.Filled.MoreHoriz,
-                contentDescription = if (showsLabel) null else slot.name,
-                tint = iconColor,
-                modifier = Modifier.layoutId(ICON_ID),
-            )
+            val libraryAvatarUrl = if (slot.tab == FlowTab.Library) LocalLibraryAvatarUrl.current else null
+            if (!libraryAvatarUrl.isNullOrBlank()) {
+                val ringColor = MaterialTheme.colorScheme.onSurface
+                coil3.compose.AsyncImage(
+                    model = libraryAvatarUrl,
+                    contentDescription = if (showsLabel) null else slot.name,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier =
+                        Modifier
+                            .layoutId(ICON_ID)
+                            .then(
+                                Modifier
+                                    .clip(CircleShape)
+                                    .then(
+                                        if (selected) {
+                                            Modifier.border(1.5.dp, ringColor, CircleShape)
+                                        } else {
+                                            Modifier
+                                        },
+                                    ).size(24.dp),
+                            ),
+                )
+            } else {
+                Icon(
+                    imageVector = slot.tab?.icon(selected) ?: Icons.Filled.MoreHoriz,
+                    contentDescription = if (showsLabel) null else slot.name,
+                    tint = iconColor,
+                    modifier = Modifier.layoutId(ICON_ID),
+                )
+            }
             if (showsLabel) {
                 Text(
                     text = slot.name,

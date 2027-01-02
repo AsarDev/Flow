@@ -210,6 +210,7 @@ fun NavGraphBuilder.flowAppGraph(
                 io.github.aedev.flow.R.string.library_downloads_label,
             )
         LibraryScreen(
+            onSearchClick = openSearch,
             onNavigateToHistory = {
                 navController.navigate("history")
             },

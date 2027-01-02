@@ -32,7 +32,7 @@ import javax.inject.Singleton
 /** The image cache folder under the app's cache directory. */
 const val IMAGE_CACHE_DIR = "image_cache"
 
-private const val AUTOMATIC_DISK_SHARE = 0.02
+private const val DEFAULT_IMAGE_DISK_CACHE_BYTES = 200L * 1024L * 1024L
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -65,7 +65,7 @@ object AppModule {
             }.memoryCache {
                 MemoryCache
                     .Builder()
-                    .maxSizePercent(context, 0.10)
+                    .maxSizePercent(context, 0.25)
                     .build()
             }.diskCache {
                 // Coil builds this lazily on its first disk access, off the main thread, so the size
@@ -74,9 +74,9 @@ object AppModule {
                 DiskCache
                     .Builder()
                     .directory(context.cacheDir.resolve(IMAGE_CACHE_DIR).toOkioPath())
-                    .apply { if (limit != null) maxSizeBytes(limit) else maxSizePercent(AUTOMATIC_DISK_SHARE) }
+                    .apply { if (limit != null) maxSizeBytes(limit) else maxSizeBytes(DEFAULT_IMAGE_DISK_CACHE_BYTES) }
                     .build()
-            }.crossfade(true)
+            }.crossfade(false)
             // Low-RAM phones decode opaque images at half the memory, as YouTube does on them.
             .allowRgb565(context.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true)
             .apply { if (BuildConfig.DEBUG) logger(DebugLogger()) }

@@ -33,9 +33,13 @@ import io.github.aedev.flow.data.local.NavBarLabels
 import io.github.aedev.flow.ui.theme.bottomBarBlurTint
 import io.github.aedev.flow.ui.utils.LocalWindowSizeClass
 import io.github.aedev.flow.ui.utils.backdropBlur
+import androidx.compose.runtime.compositionLocalOf
 import io.github.aedev.flow.ui.utils.isMediumWidth
 
 internal const val MAX_BAR_TABS = 5
+
+/** Signed-in YouTube user's avatar URL for the bottom-nav Library tab icon; null keeps the default icon. */
+internal val LocalLibraryAvatarUrl = compositionLocalOf<String?> { null }
 
 /**
  * The bottom navigation bar. Material allows at most five destinations in a bar, so a sixth and

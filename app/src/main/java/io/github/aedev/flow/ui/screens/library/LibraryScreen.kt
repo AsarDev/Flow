@@ -14,6 +14,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -70,6 +74,7 @@ fun LibraryScreen(
     onDownloadedVideoClick: (List<DownloadedVideo>, Int) -> Unit,
     onDownloadedMusicClick: (List<DownloadedTrack>, Int) -> Unit,
     onSavedShortClick: (Video) -> Unit,
+    onSearchClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
@@ -102,9 +107,21 @@ fun LibraryScreen(
         }
     }
 
+    val historyItems by viewModel.history.collectAsStateWithLifecycle()
+    val videoPlaylists by viewModel.playlists.collectAsStateWithLifecycle()
+    val likedVideos by viewModel.likedVideos.collectAsStateWithLifecycle()
+    val watchLaterVideos by viewModel.watchLater.collectAsStateWithLifecycle()
+    val activeDownloads by viewModel.activeDownloadCount.collectAsStateWithLifecycle()
+    val privateSubtitle = stringResource(R.string.library_private_subtitle)
+    val globalActions = io.github.aedev.flow.ui.components.layout.topbar.LocalFlowGlobalActions.current
+
     Scaffold(
         contentWindowInsets = WindowInsets(0.dp),
-        topBar = { FlowTopBar(title = stringResource(R.string.library)) },
+        topBar = {
+            LibraryYouTopBar(
+                onSearchClick = onSearchClick,
+            )
+        },
     ) { padding ->
         AccountRefreshBox(ShelfAccountLists, Modifier.padding(padding), playlists = true) {
             LazyColumn(
@@ -113,85 +130,80 @@ fun LibraryScreen(
                     modifier
                         .fillMaxSize()
                         .background(MaterialTheme.colorScheme.background),
-                contentPadding = PaddingValues(top = ListVerticalPadding, bottom = flowBottomContentPadding(ListVerticalPadding)),
-                verticalArrangement = Arrangement.spacedBy(ShelfSpacing),
+                contentPadding = PaddingValues(top = 4.dp, bottom = flowBottomContentPadding(ListVerticalPadding)),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                val hidden = hiddenSections ?: return@LazyColumn
-                val removedSections =
-                    setOf(
-                        LibrarySection.LOCAL_MEDIA,
-                        LibrarySection.NOTES,
-                        LibrarySection.SAVED_COMMENTS,
-                        LibrarySection.SETTINGS,
+                item(key = "profile-header", contentType = "profile-header") {
+                    LibraryProfileHeader()
+                }
+
+                item(key = "history-carousel", contentType = "history-carousel") {
+                    LibraryHistoryCarouselSection(
+                        items = historyItems.orEmpty(),
+                        onHeaderClick = onNavigateToHistory,
+                        onVideoClick = onHistoryVideoClick,
                     )
-                val contentSections =
-                    visibleContentSections(hidden, separatePlaylistKinds, shortsEnabled)
-                        .filterNot { it in removedSections }
-                val settingsSections = emptyList<LibrarySection>()
-                if (shelfPreviewsEnabled && isLibraryEmpty) {
-                    item(key = "library-empty", contentType = "empty") {
-                        FlowEmptyState(
-                            title = stringResource(R.string.library_empty_title),
-                            subtitle = stringResource(R.string.library_empty_body),
-                            icon = Icons.Outlined.VideoLibrary,
+                }
+
+                item(key = "library-heading", contentType = "section-heading") {
+                    androidx.compose.material3.Text(
+                        text = stringResource(R.string.library),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 2.dp),
+                    )
+                }
+
+                val playlists = videoPlaylists.orEmpty()
+                playlists.forEach { playlist ->
+                    item(key = "playlist:${playlist.id}", contentType = "library-card") {
+                        LibrarySectionCardRow(
+                            title = playlist.name,
+                            subtitle = if (playlist.isPrivate) privateSubtitle else "${playlist.videoCount} videos",
+                            thumbnailUrl = playlist.thumbnailUrl,
+                            badgeIcon = androidx.compose.material.icons.Icons.AutoMirrored.Filled.PlaylistPlay,
+                            isStackedPlaylist = true,
+                            onClick = { onPlaylistClick(playlist.id) },
                         )
-                    }
-                } else if (shelfPreviewsEnabled) {
-                    libraryShelves(
-                        viewModel = viewModel,
-                        sections = contentSections,
-                        onOpenSection = openSection,
-                        onVideoClick = onVideoClick,
-                        onHistoryVideoClick = onHistoryVideoClick,
-                        onMusicClick = onMusicClick,
-                        onPlaylistClick = onPlaylistClick,
-                        onMusicPlaylistClick = onMusicPlaylistClick,
-                        onDownloadedVideoClick = onDownloadedVideoClick,
-                        onDownloadedMusicClick = onDownloadedMusicClick,
-                        onSavedShortClick = onSavedShortClick,
-                    )
-                } else if (contentSections.isNotEmpty()) {
-                    item(key = "sections", contentType = "navigation-section") {
-                        val counts by viewModel.counts.collectAsStateWithLifecycle()
-                        LibrarySectionList(sections = contentSections, counts = counts, onOpenSection = openSection)
                     }
                 }
 
-                // An empty library has no shelves, but downloads from an earlier install can still be found.
-                val emptyLibraryDownloads = shelfPreviewsEnabled && isLibraryEmpty && LibrarySection.DOWNLOADS in contentSections
-                if (emptyLibraryDownloads || settingsSections.isNotEmpty()) {
-                    item(key = "settings-data", contentType = "navigation-section") {
-                        Column(modifier = Modifier.widthIn(max = FlowMaxContentWidth).padding(horizontal = 16.dp)) {
-                            LibrarySectionHeader(stringResource(R.string.library_settings_data_header))
-                            if (emptyLibraryDownloads) {
-                                LibraryNavigationRow(
-                                    icon = LibrarySection.DOWNLOADS.icon,
-                                    title = LibrarySection.DOWNLOADS.title,
-                                    subtitle = stringResource(R.string.empty_downloads),
-                                    onClick = onNavigateToDownloads,
-                                )
-                            }
-                            settingsSections.forEach { section ->
-                                val (countRes, count) =
-                                    when (section) {
-                                        LibrarySection.NOTES -> R.plurals.notes_count to (notesCount ?: 0)
-                                        LibrarySection.SAVED_COMMENTS -> R.plurals.saved_comments_count to savedCommentsCount
-                                        else -> 0 to 0
-                                    }
-                                if (count > 0) {
-                                    LibraryNavigationRow(
-                                        icon = section.icon,
-                                        title = section.title,
-                                        subtitle = pluralStringResource(countRes, count, count),
-                                        onClick = { openSection(section) },
-                                    )
-                                } else {
-                                    LibrarySectionRow(section = section, counts = null, onClick = { openSection(section) })
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(8.dp))
+                item(key = "liked-videos", contentType = "library-card") {
+                    LibrarySectionCardRow(
+                        title = stringResource(R.string.liked_videos),
+                        subtitle = privateSubtitle,
+                        thumbnailUrl = likedVideos?.firstOrNull()?.thumbnailUrl,
+                        badgeIcon = androidx.compose.material.icons.Icons.Outlined.ThumbUp,
+                        onClick = onNavigateToLikedVideos,
+                    )
+                }
+
+                item(key = "watch-later", contentType = "library-card") {
+                    LibrarySectionCardRow(
+                        title = stringResource(R.string.watch_later),
+                        subtitle = privateSubtitle,
+                        thumbnailUrl = watchLaterVideos?.firstOrNull()?.thumbnailUrl,
+                        badgeIcon = androidx.compose.material.icons.Icons.Outlined.Schedule,
+                        onClick = onNavigateToWatchLater,
+                    )
+                }
+
+                item(key = "downloads", contentType = "library-card") {
+                    val downloadsSubtitle =
+                        if ((activeDownloads ?: 0) > 0) {
+                            stringResource(R.string.downloads_section_in_progress)
+                        } else {
+                            stringResource(R.string.library_downloads_label)
                         }
-                    }
+                    LibrarySectionCardRow(
+                        title = stringResource(R.string.library_downloads_label),
+                        subtitle = downloadsSubtitle,
+                        thumbnailUrl = null,
+                        badgeIcon = androidx.compose.material.icons.Icons.Outlined.Download,
+                        isDownloadsCard = true,
+                        onClick = onNavigateToDownloads,
+                    )
                 }
             }
         }

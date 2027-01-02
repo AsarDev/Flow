@@ -3,6 +3,7 @@ package io.github.aedev.flow.ui.screens.playlists
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -240,8 +241,52 @@ fun PlaylistDetailScreen(
             },
         )
 
+    val coverUrl = uiState.thumbnailUrl.ifBlank { shownVideos.firstOrNull()?.thumbnailUrl.orEmpty() }
+    val backgroundColor = MaterialTheme.colorScheme.background
+    var ambientColor by remember(coverUrl) { mutableStateOf(backgroundColor) }
+    LaunchedEffect(coverUrl) {
+        if (coverUrl.isBlank()) {
+            ambientColor = backgroundColor
+            return@LaunchedEffect
+        }
+        val request =
+            coil3.request.ImageRequest
+                .Builder(context)
+                .data(coverUrl)
+                .size(96, 96)
+                .build()
+        val result = coil3.SingletonImageLoader.get(context).execute(request)
+        val bitmap = (result as? coil3.request.SuccessResult)?.image?.let { img ->
+            runCatching {
+                val bmp = android.graphics.Bitmap.createBitmap(img.width.coerceAtLeast(1), img.height.coerceAtLeast(1), android.graphics.Bitmap.Config.ARGB_8888)
+                val canvas = android.graphics.Canvas(bmp)
+                img.draw(canvas)
+                bmp
+            }.getOrNull()
+        }
+        if (bitmap != null) {
+            val palette =
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    androidx.palette.graphics.Palette.from(bitmap).generate()
+                }
+            val rgb = palette.getDarkMutedColor(palette.getDominantColor(android.graphics.Color.TRANSPARENT))
+            if (rgb != android.graphics.Color.TRANSPARENT) {
+                ambientColor = androidx.compose.ui.graphics.Color(rgb).copy(alpha = 0.55f)
+            }
+        }
+    }
+
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        0f to ambientColor,
+                        0.45f to backgroundColor,
+                        1f to backgroundColor,
+                    ),
+                ),
         contentWindowInsets = WindowInsets(0.dp),
         topBar = {
             PlaylistDetailTopBar(
@@ -268,7 +313,7 @@ fun PlaylistDetailScreen(
                 refresh = { DpadAccountRefreshAction(uiState.accountLists, onRefresh = viewModel.refreshOwn(uiState)) },
             )
         },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
     ) { padding ->
         AccountRefreshBox(uiState.accountLists, Modifier.fillMaxSize().padding(padding), onRefresh = viewModel.refreshOwn(uiState)) {
             when {

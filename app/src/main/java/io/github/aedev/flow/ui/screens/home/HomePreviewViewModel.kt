@@ -243,6 +243,9 @@ internal class HomePreviewViewModel
             _state.update { it.copy(phase = HomePreviewPhase.FINISHED, buffering = false, playing = false) }
         }
 
+        /** Stops any active inline preview immediately (for example, when switching tabs). */
+        fun stop() = stopCurrent()
+
         private fun stopCurrent() {
             job?.cancel()
             job = null

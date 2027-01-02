@@ -413,13 +413,24 @@ fun FlowApp(
                     bottomNavLook.style == NavBarStyle.FLOATING && bottomNavLook.scroll == NavBarScroll.SHRINK && bottomNavLook.miniBeside,
             )
         val activityHomeViewModel: HomeViewModel? = activity?.let { hiltViewModel(it) }
+        val activityHomePreviewViewModel: io.github.aedev.flow.ui.screens.home.HomePreviewViewModel? =
+            activity?.let { hiltViewModel(it) }
         val activityShortsViewModel: io.github.aedev.flow.ui.screens.shorts.ShortsViewModel? = activity?.let { hiltViewModel(it) }
+        val barProfileSwitchViewModel: io.github.aedev.flow.ui.components.profiles.ProfileSwitchViewModel? =
+            activity?.let { hiltViewModel(it) }
+        val libraryAvatarUrl = barProfileSwitchViewModel?.sheetEntry?.avatarUrl()
         val baseTabTap =
             navController.tabTapHandler(currentTab, ownerTab, navigationTabs, defaultTab, currentRoute, navTransitions, tabTapGoesBack)
+        androidx.compose.runtime.CompositionLocalProvider(
+            io.github.aedev.flow.ui.components.layout.navigation.LocalLibraryAvatarUrl provides libraryAvatarUrl,
+        ) {
         FlowNavigationChrome(
             tabs = navigationTabs,
             selectedTab = ownerTab,
             onTabSelected = { tapped ->
+                if (tapped != FlowTab.Home) {
+                    activityHomePreviewViewModel?.stop()
+                }
                 if (tapped == currentTab) {
                     when (tapped) {
                         FlowTab.Home -> activityHomeViewModel?.refreshFeed()
@@ -543,6 +554,7 @@ fun FlowApp(
                     }
                 }
             }
+        }
         }
 
         val bottomPaddingTarget = with(density) { navBarBottomInset.toDp() } + if (barUnderVideoMini) navigationBarHeight else 0.dp

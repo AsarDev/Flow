@@ -4537,4 +4537,12 @@
     <string name="keyboard_shortcut_exit_fullscreen">फ़ुलस्क्रीन से बाहर निकलें</string>
     <string name="keyboard_shortcut_faster">और तेज</string>
     <string name="keyboard_shortcut_slower">और धीमा</string>
+    <string name="auth_accounts_label">खाते</string>
+    <string name="auth_switch_accounts_heading">खाते बदलें</string>
+    <string name="auth_add_account">खाता जोड़ें</string>
+    <string name="auth_manage_accounts">खाते प्रबंधित करें</string>
+    <string name="auth_turn_on_incognito">इंकोग्निटो चालू करें</string>
+    <string name="auth_view_channel">चैनल देखें</string>
+    <string name="auth_switch_account">खाता बदलें</string>
+    <string name="library_private_subtitle">निजी</string>
 </resources>

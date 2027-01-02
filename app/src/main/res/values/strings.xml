@@ -6375,4 +6375,12 @@
     <string name="auth_feed_signed_out">Sign in with YouTube from your profile to see your YouTube home. Showing Fusion\'s instead.</string>
     <string name="auth_feed_expired">YouTube signed you out. Sign in again from your profile. Showing Fusion\'s feed instead.</string>
     <string name="auth_feed_failed">Couldn\'t load your YouTube home. Showing Fusion\'s instead.</string>
+    <string name="auth_accounts_label">Accounts</string>
+    <string name="auth_switch_accounts_heading">Switch accounts</string>
+    <string name="auth_add_account">Add account</string>
+    <string name="auth_manage_accounts">Manage accounts</string>
+    <string name="auth_turn_on_incognito">Turn on Incognito</string>
+    <string name="auth_view_channel">View channel</string>
+    <string name="auth_switch_account">Switch account</string>
+    <string name="library_private_subtitle">Private</string>
 </resources>
