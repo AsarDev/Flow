@@ -77,6 +77,7 @@ class ShortsViewModel
         private val feedback: VideoFeedbackUseCase,
         private val reelLog: ShortsReelLog,
         accountActions: Optional<AccountActions> = Optional.empty(),
+        accountFeeds: Optional<io.github.aedev.flow.data.account.AccountFeeds> = Optional.empty(),
     ) : ViewModel() {
         private val _uiState = MutableStateFlow(ShortsUiState())
         val uiState: StateFlow<ShortsUiState> = _uiState.asStateFlow()
@@ -141,6 +142,21 @@ class ShortsViewModel
             viewModelScope.launch {
                 FeedInvalidationBus.events.collect { event ->
                     if (event is FeedInvalidationBus.Event.ChannelBlocked) dropChannel(event.channelId)
+                }
+            }
+            accountFeeds.orElse(null)?.let { feeds ->
+                viewModelScope.launch {
+                    var seenFirst = false
+                    feeds.accountKey.collect {
+                        if (!seenFirst) {
+                            seenFirst = true
+                            return@collect
+                        }
+                        val source = loadedSource
+                        if (source is ShortsQueueSource.Feed) {
+                            retry(source)
+                        }
+                    }
                 }
             }
         }

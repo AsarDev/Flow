@@ -59,12 +59,7 @@ class YouTubeProfileEntry
                 supportingText =
                     when {
                         state is SessionState.Active -> {
-                            signedIn?.session?.display?.handle?.let {
-                                stringResource(
-                                    R.string.auth_account_handle,
-                                    it,
-                                )
-                            }
+                            null
                         }
 
                         state is SessionState.Expired -> {
@@ -72,10 +67,7 @@ class YouTubeProfileEntry
                         }
 
                         tvSignedIn -> {
-                            tvToken?.accountHandle?.takeIf { it.isNotBlank() }?.let {
-                                stringResource(R.string.auth_account_handle, it)
-                            } ?: tvToken?.accountEmail?.takeIf { it.isNotBlank() }
-                                ?: stringResource(R.string.auth_tv_oauth_connected_summary)
+                            null
                         }
 
                         else -> {

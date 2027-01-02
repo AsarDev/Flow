@@ -144,10 +144,16 @@ fun SettingsHost(
     }
 
     CompositionLocalProvider(LocalNewSettings provides rememberNewSettings()) {
+        val enterEase = remember { androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f) }
+        val exitEase = remember { androidx.compose.animation.core.CubicBezierEasing(0.4f, 0f, 0.2f, 1f) }
         NavigableListDetailPaneScaffold(
             navigator = navigator,
             listPane = {
-                AnimatedPane(modifier = Modifier.focusRequester(listFocus).dpadFocusGroup()) {
+                AnimatedPane(
+                    enterTransition = fadeIn(androidx.compose.animation.core.tween(240, easing = enterEase)),
+                    exitTransition = fadeOut(androidx.compose.animation.core.tween(200, easing = exitEase)),
+                    modifier = Modifier.focusRequester(listFocus).dpadFocusGroup(),
+                ) {
                     SettingsHomeScreen(
                         selected = if (twoPane) current.destination.root else null,
                         onOpen = ::openFromList,
@@ -159,8 +165,6 @@ fun SettingsHost(
                 }
             },
             detailPane = {
-                val enterEase = remember { androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f) }
-                val exitEase = remember { androidx.compose.animation.core.CubicBezierEasing(0.4f, 0f, 0.2f, 1f) }
                 AnimatedPane(
                     enterTransition =
                         androidx.compose.animation.scaleIn(

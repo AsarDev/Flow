@@ -59,7 +59,7 @@ android {
         applicationId = "com.fusion.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 33
+        versionCode = 34
         versionName = "3.1.0"
 
         buildConfigField("int", "NIGHTLY_RUN", "0")

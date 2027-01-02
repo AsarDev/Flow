@@ -38,45 +38,7 @@ internal fun SubscriptionsRefreshStatus(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (totalChannels > 0) {
-        val progress = processedChannels.toFloat() / totalChannels.toFloat().coerceAtLeast(1f)
-        LinearProgressIndicator(
-            progress = { progress.coerceIn(0f, 1f) },
-            modifier =
-                modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = StatusHorizontalPadding, vertical = ProgressVerticalPadding),
-        )
-        Text(
-            text =
-                pluralStringResource(
-                    stage.progressTemplate(),
-                    totalChannels,
-                    processedChannels,
-                    totalChannels,
-                ),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = StatusHorizontalPadding, vertical = TextVerticalPadding),
-        )
-    } else if (lastRefreshText != null) {
-        Text(
-            text =
-                if (showLastRefreshVideoCount) {
-                    pluralStringResource(
-                        R.plurals.subscriptions_last_refreshed_template,
-                        lastRefreshVideoCount,
-                        lastRefreshText,
-                        lastRefreshVideoCount,
-                    )
-                } else {
-                    stringResource(R.string.subscriptions_last_refreshed_time_only_template, lastRefreshText)
-                },
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = modifier.padding(horizontal = StatusHorizontalPadding, vertical = TextVerticalPadding),
-        )
-    }
+    // Refresh runs silently in the background; no visible status banner or video count text.
     // A remote can't pull. The button stays through a refresh, so it keeps the remote's focus.
     if (LocalDpadNavigation.current) {
         FilledTonalButton(

@@ -477,10 +477,6 @@ class HomeViewModel
             }
             // A pull while the cached cards wait on wave 1 asks for them to be replaced after all.
             session.cachedOnScreenIds = null
-            if (feedLoader.isLoadRunning || accountFeed.isLoading) {
-                _uiState.update { it.copy(isRefreshing = true) }
-                return
-            }
             reloadFeed()
         }
 

@@ -20,6 +20,8 @@ import io.github.aedev.flow.ui.theme.NavigationMotion
 private val MeeTubeMorphEnterEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 private val MeeTubeMorphExitEasing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
 private val SettingsButtonOrigin = TransformOrigin(0.92f, 0.06f)
+private val NotificationsButtonOrigin = TransformOrigin(0.80f, 0.06f)
+private val SearchButtonOrigin = TransformOrigin(0.68f, 0.06f)
 private const val MORPH_ENTER_MS = 560
 private const val MORPH_EXIT_MS = 500
 
@@ -34,7 +36,7 @@ internal enum class NavTransitionKind {
     /** Into or out of a page: it slides in from the edge. */
     PAGE,
 
-    /** Settings open/close: MeeTube Recap 2026 button-origin morph. */
+    /** Settings, Search & Notifications open/close: MeeTube Recap 2026 button-origin morph. */
     MORPH,
 }
 
@@ -48,7 +50,25 @@ private val INSTANT_ROUTES =
         WIDGET_PLAYLIST_ROUTE,
     )
 
-private fun isSettingsRoute(route: String?): Boolean = route == "settings" || route?.startsWith("settings?") == true
+private fun isMorphRoute(route: String?): Boolean =
+    route == "settings" ||
+        route?.startsWith("settings?") == true ||
+        route == "search" ||
+        route?.startsWith("search?") == true ||
+        route == "notifications" ||
+        route?.startsWith("notifications?") == true
+
+private fun morphOriginFor(
+    fromRoute: String?,
+    toRoute: String?,
+): TransformOrigin {
+    val route = listOfNotNull(toRoute, fromRoute).firstOrNull(::isMorphRoute)
+    return when {
+        route?.startsWith("search") == true -> SearchButtonOrigin
+        route?.startsWith("notifications") == true -> NotificationsButtonOrigin
+        else -> SettingsButtonOrigin
+    }
+}
 
 /** Search counts as a tab only when the bar has a Search tab; otherwise it is a page over the tab it was opened from. */
 internal fun navTransitionKind(
@@ -59,7 +79,7 @@ internal fun navTransitionKind(
     searchIsTab: Boolean,
 ): NavTransitionKind {
     if (fromRoute in INSTANT_ROUTES || toRoute in INSTANT_ROUTES) return NavTransitionKind.NONE
-    if (isSettingsRoute(fromRoute) || isSettingsRoute(toRoute)) return NavTransitionKind.MORPH
+    if (isMorphRoute(fromRoute) || isMorphRoute(toRoute)) return NavTransitionKind.MORPH
     val searchInvolved = fromTab == FlowTab.Search || toTab == FlowTab.Search
     val twoTabs = fromTab != null && toTab != null && fromTab != toTab
     return if (twoTabs && (!searchInvolved || searchIsTab)) NavTransitionKind.TAB else NavTransitionKind.PAGE
@@ -113,9 +133,9 @@ internal class FlowNavTransitions(
             NavTransitionKind.MORPH ->
                 scaleIn(
                     initialScale = 0.08f,
-                    transformOrigin = SettingsButtonOrigin,
+                    transformOrigin = morphOriginFor(initialState.destination.route, targetState.destination.route),
                     animationSpec = tween(MORPH_ENTER_MS, easing = MeeTubeMorphEnterEasing),
-                ) + fadeIn(tween(260, easing = MeeTubeMorphEnterEasing))
+                ) + fadeIn(tween(240, easing = MeeTubeMorphEnterEasing))
         }
     }
 
@@ -133,7 +153,7 @@ internal class FlowNavTransitions(
             NavTransitionKind.NONE -> EnterTransition.None
             NavTransitionKind.TAB -> fadeIn(NavigationMotion.TabFadeIn)
             NavTransitionKind.PAGE -> slideIntoContainer(SlideDirection.End, pageSlide()) { it / UNDERNEATH_SHARE }
-            NavTransitionKind.MORPH -> fadeIn(tween(260, easing = MeeTubeMorphEnterEasing))
+            NavTransitionKind.MORPH -> fadeIn(tween(240, easing = MeeTubeMorphEnterEasing))
         }
     }
 
@@ -145,7 +165,7 @@ internal class FlowNavTransitions(
             NavTransitionKind.MORPH ->
                 scaleOut(
                     targetScale = 0.08f,
-                    transformOrigin = SettingsButtonOrigin,
+                    transformOrigin = morphOriginFor(initialState.destination.route, targetState.destination.route),
                     animationSpec = tween(MORPH_EXIT_MS, easing = MeeTubeMorphExitEasing),
                 ) + fadeOut(tween(180, delayMillis = 280, easing = MeeTubeMorphExitEasing))
         }
@@ -171,7 +191,7 @@ internal class FlowNavTransitions(
             NavTransitionKind.MORPH ->
                 scaleOut(
                     targetScale = 0.08f,
-                    transformOrigin = SettingsButtonOrigin,
+                    transformOrigin = morphOriginFor(initialState.destination.route, targetState.destination.route),
                     animationSpec = tween(PREDICTIVE_BACK_DURATION_MS, easing = LinearEasing),
                 ) + fadeOut(tween(PREDICTIVE_BACK_DURATION_MS, easing = LinearEasing))
         }
