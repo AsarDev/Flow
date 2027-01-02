@@ -32,7 +32,6 @@ internal object SettingsIndex {
             ChannelAutoDownloadIndex.all +
             NotificationsIndex.all +
             HistoryIndex.all +
-            WidgetsIndex.all +
             DiagnosticsIndex.all +
             AboutIndex.all
     }

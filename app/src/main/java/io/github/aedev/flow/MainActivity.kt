@@ -123,9 +123,6 @@ class MainActivity : ComponentActivity() {
     lateinit var localPlayback: dagger.Lazy<io.github.aedev.flow.sync2.live.LocalPlayback>
 
     @Inject
-    lateinit var widgetContentSync: dagger.Lazy<io.github.aedev.flow.widget.core.refresh.WidgetContentSync>
-
-    @Inject
     lateinit var accountIdentity: Optional<AccountIdentity>
 
     @Inject
@@ -138,9 +135,6 @@ class MainActivity : ComponentActivity() {
     lateinit var profileShortcuts: dagger.Lazy<ProfileShortcuts>
 
     private val profileSwitch: ProfileSwitchViewModel by viewModels()
-
-    @Inject
-    lateinit var nowPlayingWidgetPublisher: dagger.Lazy<io.github.aedev.flow.widget.nowplaying.NowPlayingWidgetPublisher>
 
     private val incomingIntents by lazy { IncomingIntents(this, links, playlistTransfer, appLock) }
 
@@ -235,15 +229,6 @@ class MainActivity : ComponentActivity() {
         }
 
         val dataManager = LocalDataManager(applicationContext)
-
-        lifecycleScope.launch {
-            io.github.aedev.flow.widget.core.FlowWidgets
-                .observeThemeChanges(applicationContext)
-        }
-        lifecycleScope.launch(Dispatchers.Default) {
-            widgetContentSync.get().startIfPlaced()
-            nowPlayingWidgetPublisher.get().repairStalePlayback()
-        }
 
         incomingIntents.handleWhenUnlocked(intent, isRestoringState = incomingIntents.isRestoring(savedInstanceState))
 

@@ -41,7 +41,6 @@ import io.github.aedev.flow.ui.screens.settings.taste.InterestsScreen
 import io.github.aedev.flow.ui.screens.settings.taste.TasteScreen
 import io.github.aedev.flow.ui.screens.settings.topics.TopicPreferencesScreen
 import io.github.aedev.flow.ui.screens.settings.wellbeing.WellbeingScreen
-import io.github.aedev.flow.ui.screens.settings.widgets.WidgetsSettingsScreen
 import io.github.aedev.flow.ui.screens.sync.SyncScreen
 
 /**
@@ -215,7 +214,7 @@ internal fun SettingsDetail(
         }
 
         SettingsDestination.WIDGETS -> {
-            WidgetsSettingsScreen(onBack = onBack, highlight = target.highlight)
+            AppearanceScreen(onBack = onBack, highlight = target.highlight, onNavigate = onNavigate)
         }
 
         SettingsDestination.ABOUT -> {

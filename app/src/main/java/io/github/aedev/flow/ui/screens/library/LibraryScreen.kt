@@ -61,8 +61,6 @@ fun LibraryScreen(
     onNavigateToSavedShorts: () -> Unit,
     onNavigateToDownloads: () -> Unit,
     onNavigateToLocalMedia: () -> Unit,
-    onNavigateToNotes: () -> Unit,
-    onNavigateToSavedComments: () -> Unit,
     onManageData: () -> Unit,
     onVideoClick: (Video) -> Unit,
     onHistoryVideoClick: (Video) -> Unit,

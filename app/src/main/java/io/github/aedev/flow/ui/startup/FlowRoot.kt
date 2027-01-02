@@ -52,9 +52,6 @@ import io.github.aedev.flow.ui.screens.crash.CrashReportScreen
 import io.github.aedev.flow.ui.screens.playon.LocalPlayOn
 import io.github.aedev.flow.ui.screens.playon.PlayOnViewModel
 import io.github.aedev.flow.ui.theme.FlowFontFamily
-import io.github.aedev.flow.ui.tv.FlowTvApp
-import io.github.aedev.flow.ui.tv.screens.TvProfileGate
-import io.github.aedev.flow.ui.tv.theme.FlowTvTheme
 import io.github.aedev.flow.ui.utils.ProvideWindowSizeClass
 import io.github.aedev.flow.utils.FlowCrashHandler
 import kotlinx.coroutines.flow.StateFlow
@@ -167,41 +164,27 @@ internal fun FlowRoot(
                                 ProvideChannelGroupLabels {
                                     // One "Play on" for every player and both shells.
                                     CompositionLocalProvider(LocalPlayOn provides hiltViewModel<PlayOnViewModel>()) {
-                                        if (appUiRoot == AppUiRoot.TV) {
-                                            SideEffect { splashController.contentReady = true }
-                                            TvProfileGate(hasLink = deeplinkVideoId != null) { startSettings ->
-                                                FlowTvApp(
-                                                    deeplinkVideoId = deeplinkVideoId,
-                                                    isShort = isDeeplinkShort,
-                                                    onDeeplinkConsumed = links::consumeVideo,
-                                                    startSettings = startSettings,
-                                                )
-                                            }
-                                        } else {
-                                            ProvideChannelOrganizer {
-                                                FlowApp(
-                                                    currentTheme = theme.themeMode,
-                                                    themeVariant = theme.themeVariant,
-                                                    systemLightThemeMode = theme.systemLightThemeMode,
-                                                    systemDarkThemeMode = theme.systemDarkThemeMode,
-                                                    deeplinkVideoId = deeplinkVideoId,
-                                                    isShort = isDeeplinkShort,
-                                                    isSharedLink = isDeeplinkShared,
-                                                    openMusicPlayerRequest = openMusicPlayerRequest,
-                                                    onDeeplinkConsumed = links::consumeVideo,
-                                                    pendingRoute = pendingRoute,
-                                                    onPendingRouteConsumed = links::consumeRoute,
-                                                    downloadVideoId = downloadVideoId,
-                                                    onDownloadConsumed = links::consumeDownload,
-                                                    onStartDestinationKnown = { splashController.contentReady = true },
-                                                )
-                                            }
+                                        ProvideChannelOrganizer {
+                                            FlowApp(
+                                                currentTheme = theme.themeMode,
+                                                themeVariant = theme.themeVariant,
+                                                systemLightThemeMode = theme.systemLightThemeMode,
+                                                systemDarkThemeMode = theme.systemDarkThemeMode,
+                                                deeplinkVideoId = deeplinkVideoId,
+                                                isShort = isDeeplinkShort,
+                                                isSharedLink = isDeeplinkShared,
+                                                openMusicPlayerRequest = openMusicPlayerRequest,
+                                                onDeeplinkConsumed = links::consumeVideo,
+                                                pendingRoute = pendingRoute,
+                                                onPendingRouteConsumed = links::consumeRoute,
+                                                downloadVideoId = downloadVideoId,
+                                                onDownloadConsumed = links::consumeDownload,
+                                                onStartDestinationKnown = { splashController.contentReady = true },
+                                            )
                                         }
                                     }
                                 }
-                                if (accountPrompts != null) {
-                                    if (appUiRoot == AppUiRoot.TV) FlowTvTheme { accountPrompts.Content() } else accountPrompts.Content()
-                                }
+                                accountPrompts?.Content()
                                 ProfileSwitchingOverlay(
                                     currentTone = splashTone.name,
                                     onSplashTone = { name ->

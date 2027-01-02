@@ -12,7 +12,6 @@ import io.github.aedev.flow.player.AppShutdownSteps
 import io.github.aedev.flow.player.ShutdownSteps
 import io.github.aedev.flow.service.MusicServiceState
 import io.github.aedev.flow.utils.potoken.PoTokenGenerator
-import io.github.aedev.flow.widget.core.state.clearNowPlayingSnapshot
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import java.io.File
@@ -69,8 +68,6 @@ class AppProfileSwitchSteps
             ProfileWork.cancelAll(context)
             WellbeingAlarms.cancel(context)
             NotificationHelper.cancelProfileNotifications(context)
-            // The Now Playing widgets would keep this profile's last track until the next one plays something.
-            context.clearNowPlayingSnapshot()
             shutdown.endDiscord()
         }
 

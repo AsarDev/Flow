@@ -42,7 +42,6 @@ import io.github.aedev.flow.ui.screens.player.VideoPlayerViewModel
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
 import io.github.aedev.flow.ui.screens.playlists.PlaylistDetailScreen
 import io.github.aedev.flow.ui.screens.playlists.PlaylistsScreen
-import io.github.aedev.flow.ui.screens.savedcomments.toVideo
 import io.github.aedev.flow.ui.screens.search.MAX_SEARCH_DEPTH
 import io.github.aedev.flow.ui.screens.search.SEARCH_DEPTH_ARG
 import io.github.aedev.flow.ui.screens.search.SEARCH_FILTERS_ARG
@@ -231,12 +230,6 @@ fun NavGraphBuilder.flowAppGraph(
             },
             onNavigateToDownloads = openDownloads,
             onNavigateToLocalMedia = openLocalMedia,
-            onNavigateToNotes = {
-                navController.navigate("notes")
-            },
-            onNavigateToSavedComments = {
-                navController.navigate("savedComments")
-            },
             onManageData = {
                 navController.navigate("settings")
             },
@@ -502,26 +495,6 @@ fun NavGraphBuilder.flowAppGraph(
             onBackClick = { navController.popBackStack() },
             onVideoClick = { videoId ->
                 navController.openShortsOrPlayer(ShortsQueueSource.Saved(videoId), disableShortsPlayer)
-            },
-        )
-    }
-
-    page("notes") {
-        io.github.aedev.flow.ui.screens.notes.NotesScreen(
-            onBackClick = { navController.popBackStack() },
-            onPlay = { video, startPositionMs -> playerViewModel.playVideo(video, startPositionMs = startPositionMs) },
-        )
-    }
-
-    page("savedComments") {
-        io.github.aedev.flow.ui.screens.savedcomments.SavedCommentsScreen(
-            onBackClick = { navController.popBackStack() },
-            onOpen = { target ->
-                if (target.kind == SavedCommentTargetKind.Post) {
-                    navController.navigate(communityPostRoute(target.id))
-                } else {
-                    navController.openVideoOrShorts(target.toVideo(), disableShortsPlayer) { playerViewModel.playVideo(it) }
-                }
             },
         )
     }
