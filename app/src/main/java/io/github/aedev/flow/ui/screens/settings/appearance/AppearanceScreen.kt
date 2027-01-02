@@ -181,7 +181,6 @@ internal fun AppearanceScreen(
                 stringResource(loadingAnimationLabel(animation))
             }
             if (backdropBlurSupported) {
-                switch(AppearanceIndex.barBlur, viewModel.barBlur, viewModel::setBarBlur, icon = Icons.Outlined.BlurOn)
             }
             switch(
                 AppearanceIndex.marquee,

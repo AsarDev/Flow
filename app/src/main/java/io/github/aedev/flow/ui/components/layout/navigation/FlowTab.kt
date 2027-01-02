@@ -91,26 +91,15 @@ data class NavigationVisibility(
  * destination carries Notifications and Settings in its top bar, so one must always exist.
  */
 fun visibleFlowTabs(
-    order: List<Int>,
-    visibility: NavigationVisibility,
-): List<FlowTab> {
-    val enabled =
-        buildSet {
-            if (visibility.home) add(FlowTab.Home)
-            if (visibility.shorts) add(FlowTab.Shorts)
-            if (visibility.music) add(FlowTab.Music)
-            add(FlowTab.Subscriptions)
-            add(FlowTab.Library)
-            if (visibility.search) add(FlowTab.Search)
-            if (visibility.categories) add(FlowTab.Explore)
-            if (visibility.downloads) add(FlowTab.Downloads)
-            if (visibility.localMedia) add(FlowTab.LocalMedia)
-        }
-    return (order + DEFAULT_NAV_TAB_ORDER)
-        .distinct()
-        .mapNotNull(FlowTab::fromId)
-        .filter(enabled::contains)
-}
+    @Suppress("UNUSED_PARAMETER") order: List<Int>,
+    @Suppress("UNUSED_PARAMETER") visibility: NavigationVisibility,
+): List<FlowTab> =
+    listOf(
+        FlowTab.Home,
+        FlowTab.Shorts,
+        FlowTab.Subscriptions,
+        FlowTab.Library,
+    )
 
 /** Whether top bars keep their search button; a Search tab behind "More" still counts as a tab. */
 fun topBarSearchVisible(

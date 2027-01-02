@@ -232,7 +232,7 @@ internal fun HomeFeedBody(
             ReportDrawnWhen {
                 uiState.videos.isNotEmpty() ||
                     uiState.shorts.isNotEmpty() ||
-                    uiState.continueWatchingVideos.isNotEmpty()
+                    false && uiState.continueWatchingVideos.isNotEmpty()
             }
 
             // Cards already on screen stay put when the connection returns; the pill offers the fresh feed.

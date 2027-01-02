@@ -36,17 +36,12 @@ internal fun SettingsListScope.exportPage(onExport: (ExportKind) -> Unit) {
             onExport(ExportKind.MASTER)
         }, icon = Icons.Outlined.CloudUpload, showChevron = false)
     }
-    group(key = "backup.export.individual", header = R.string.settings_backup_individual) {
-        ExportKind.entries.filter { it != ExportKind.MASTER }.forEach { kind ->
-            nav(BackupIndex.exportEntry(kind), onClick = { onExport(kind) }, showChevron = false)
-        }
-    }
 }
 
 internal fun SettingsListScope.importPage(onImport: (ImportKind) -> Unit) {
-    ImportSource.entries.forEachIndexed { index, source ->
-        group(key = "backup.import.section.$index", header = source.titleRes) {
-            source.kinds.forEach { kind -> nav(BackupIndex.importEntry(kind), onClick = { onImport(kind) }, showChevron = false) }
+    group(key = "backup.import.fusion", header = ImportSource.FLOW.titleRes) {
+        listOf(ImportKind.FLOW_BACKUP, ImportKind.MASTER).forEach { kind ->
+            nav(BackupIndex.importEntry(kind), onClick = { onImport(kind) }, showChevron = false)
         }
     }
 }

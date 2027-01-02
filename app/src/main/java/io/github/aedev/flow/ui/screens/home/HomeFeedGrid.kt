@@ -65,14 +65,14 @@ internal fun HomeFeedGrid(
         remember(
             videos,
             feedLayout.columns,
-            uiState.continueWatchingVideos.isNotEmpty(),
+            false,
             showShorts && uiState.shorts.isNotEmpty(),
             uiState.posts.isNotEmpty(),
         ) {
             homeFeedRows(
                 videos = videos,
                 columns = feedLayout.columns,
-                showContinueWatching = uiState.continueWatchingVideos.isNotEmpty(),
+                showContinueWatching = false,
                 showShorts = showShorts && uiState.shorts.isNotEmpty(),
                 showPosts = uiState.posts.isNotEmpty(),
             )

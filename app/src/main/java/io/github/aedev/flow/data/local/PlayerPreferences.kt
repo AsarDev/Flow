@@ -2083,9 +2083,7 @@ class PlayerPreferences(
 
     // The top and bottom bars show the page behind them, blurred (frosted glass). On by default where supported.
     val barBlur: Flow<Boolean> =
-        context.playerPreferencesDataStore.data
-            .map { preferences -> preferences[Keys.BAR_BLUR] ?: true }
-            .distinctUntilChanged()
+        kotlinx.coroutines.flow.flowOf(false)
 
     suspend fun setBarBlur(enabled: Boolean) {
         context.playerPreferencesDataStore.edit { preferences ->

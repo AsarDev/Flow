@@ -127,7 +127,7 @@ fun FlowScrollAwayLayout(
         if (headerHeightPx > 0) with(density) { headerHeightPx.toDp() } else statusBarTop + TopAppBarDefaults.TopAppBarExpandedHeight
     val scrim = MaterialTheme.colorScheme.statusBarScrim
     val ground = MaterialTheme.colorScheme.background
-    val blur = LocalBarBlur.current
+    val blur = false
     val backdrop = rememberBackdrop()
     val blurTint = MaterialTheme.colorScheme.topBarBlurTint
 

@@ -283,7 +283,6 @@ internal object AppearanceIndex {
             appIcon,
             skeletonGradient,
             loadingAnimation,
-            barBlur,
             marquee,
             keepAnimations,
             classicLoadingIndicator,
