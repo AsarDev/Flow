@@ -206,6 +206,13 @@ fun HomeScreen(
                 }
             },
         ) { topPadding ->
+            val requiresLogin by viewModel.requiresLogin.collectAsStateWithLifecycle()
+            if (requiresLogin) {
+                io.github.aedev.flow.ui.components.shared.YouTubeLoginGate(
+                    modifier = Modifier.fillMaxSize().padding(top = topPadding),
+                )
+                return@FlowScrollAwayLayout
+            }
             ResettableHomePullToRefreshBox(
                 resetKey = uiState.isLoading && uiState.videos.isEmpty(),
                 isRefreshing = if (chips.isAll) uiState.isRefreshing else chips.isRefreshing,

@@ -147,19 +147,30 @@ class ShortsViewModel
             accountFeeds.orElse(null)?.let { feeds ->
                 viewModelScope.launch {
                     var seenFirst = false
-                    feeds.accountKey.collect {
+                    feeds.accountKey.collect { key ->
+                        _requiresLogin.value = (key == null)
                         if (!seenFirst) {
                             seenFirst = true
+                            if (key == null) {
+                                _uiState.value = ShortsUiState(isLoading = false)
+                            }
                             return@collect
                         }
                         val source = loadedSource
-                        if (source is ShortsQueueSource.Feed) {
+                        if (key == null) {
+                            loadJob?.cancel()
+                            queue = null
+                            _uiState.value = ShortsUiState(isLoading = false)
+                        } else if (source is ShortsQueueSource.Feed) {
                             retry(source)
                         }
                     }
                 }
-            }
+            } ?: run { _requiresLogin.value = true }
         }
+
+        private val _requiresLogin = MutableStateFlow(false)
+        val requiresLogin: StateFlow<Boolean> = _requiresLogin.asStateFlow()
 
         /** Mirrors the controller's state into [uiState], the single thing the screen observes. */
         private fun publishQueue() {

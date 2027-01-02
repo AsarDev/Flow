@@ -51,13 +51,13 @@ import io.github.aedev.flow.ui.theme.PlayerScrimContent
 import io.github.aedev.flow.ui.theme.PlayerScrimPanel
 
 private const val DISC_SPIN_MS = 4_000
-private val RailSpacing = 10.dp
+private val RailSpacing = 14.dp
 private val RailButtonSize = 40.dp
 private val RailIconSize = 26.dp
-private val RailLabelSpacing = 1.dp
-private val SoundThumbSize = 32.dp
+private val RailLabelSpacing = 2.dp
+private val SoundThumbSize = 34.dp
 private val SoundThumbShape = RoundedCornerShape(8.dp)
-private val SoundThumbRim = 1.5.dp
+private val SoundThumbRim = 1.dp
 
 /** The column of actions down a reel's right edge — sleek, borderless YouTube Shorts style. */
 @Composable
@@ -185,7 +185,7 @@ private fun ShortsSoundDisc(
         modifier =
             Modifier
                 .size(SoundThumbSize)
-                .background(PlayerScrimPanel, SoundThumbShape)
+                .background(PlayerScrimContent.copy(alpha = 0.72f), SoundThumbShape)
                 .padding(SoundThumbRim),
     ) {
         ChannelAvatarImage(

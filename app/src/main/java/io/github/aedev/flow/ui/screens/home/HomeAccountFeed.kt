@@ -91,9 +91,20 @@ internal class HomeAccountFeed(
                 val visible = page.getOrNull()?.let { visible(it) } ?: AccountFeedPage()
                 val videos = visible.videos
                 if (videos.isEmpty()) {
-                    isActive = false
-                    fallbackEvents.trySend((error as? AccountFeedUnavailable)?.messageRes ?: R.string.home_account_feed_unavailable)
-                    scope.launch { fallBack() }
+                    uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            isRefreshing = false,
+                            isLoadingMore = false,
+                            isFlowFeed = false,
+                            error =
+                                if (error is AccountFeedUnavailable) {
+                                    "YouTube session expired. Please sign in again."
+                                } else {
+                                    "Failed to load your YouTube Home feed. Tap Retry."
+                                },
+                        )
+                    }
                     return@launch
                 }
                 continuation = page.getOrNull()?.continuation

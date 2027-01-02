@@ -203,13 +203,10 @@ fun VideoPlayerSurface(
                 }
 
                 override fun onRenderedFirstFrame() {
-                    val playerMediaId =
-                        EnhancedPlayerManager
-                            .getInstance()
-                            .getPlayer()
-                            ?.currentMediaItem
-                            ?.mediaId
-                    if (playerMediaId == null || playerMediaId == currentVideoId) {
+                    val player = EnhancedPlayerManager.getInstance().getPlayer()
+                    val playerMediaId = player?.currentMediaItem?.mediaId
+                    val isReady = player?.playbackState == Player.STATE_READY
+                    if (playerMediaId == currentVideoId && isReady) {
                         firstFrameVideoId = currentVideoId
                     }
                 }
@@ -378,7 +375,12 @@ fun VideoPlayerSurface(
                 modifier = Modifier.fillMaxSize().then(rememberPipSourceHintModifier(context as? Activity)),
             )
         }
-        if (firstFrameVideoId != video.id) {
+        androidx.compose.animation.AnimatedVisibility(
+            visible = firstFrameVideoId != video.id,
+            enter = androidx.compose.animation.EnterTransition.None,
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(150)),
+            modifier = Modifier.fillMaxSize(),
+        ) {
             val posterUrl =
                 video.thumbnailUrl.ifBlank {
                     "https://i.ytimg.com/vi/${video.id}/hqdefault.jpg"

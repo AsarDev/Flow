@@ -97,6 +97,8 @@ class HomeViewModel
             )
 
         private val _uiState = session.uiState
+        private val _requiresLogin = kotlinx.coroutines.flow.MutableStateFlow(false)
+        val requiresLogin: StateFlow<Boolean> = _requiresLogin
 
         /** The comments sheet of a post on the account feed's Home. */
         val postComments = PostCommentsLoader(viewModelScope)
@@ -243,10 +245,21 @@ class HomeViewModel
                 }
             }
             if (accountFeeds.isPresent) {
-                viewModelScope.launch { if (accountFeed.isChosen()) accountFeed.load(::startFlowFeed) else startFlowFeed() }
-                accountFeed.watchChoice(::reloadFeed)
+                viewModelScope.launch {
+                    accountFeeds.get().accountKey.collect { key ->
+                        if (key == null) {
+                            _requiresLogin.value = true
+                            accountFeed.cancel()
+                            feedLoader.cancel()
+                            _uiState.update { it.copy(videos = emptyList(), shorts = emptyList(), posts = emptyList(), isLoading = false, error = null) }
+                        } else {
+                            _requiresLogin.value = false
+                            accountFeed.load { /* Never fall back to FlowNeuroEngine */ }
+                        }
+                    }
+                }
             } else {
-                startFlowFeed()
+                _requiresLogin.value = true
             }
         }
 

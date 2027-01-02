@@ -94,16 +94,9 @@ class InnerTubeShortsFeedSources
             }
 
         override suspend fun explore(continuation: String?): ShortsSourceBatch? {
-            val feeds = accountFeeds
-            if (feeds != null && accountShortsKey() != null) {
-                val page = sequence { feeds.shortsPage(continuation) }
-                if ((page != null && page.items.isNotEmpty()) || continuation != null) return page
-            }
-            val first = sequence { YouTube.shorts(continuation) } ?: return null
-            // The seedless first page is a single reel on every client; the opening is pages one and two.
-            if (continuation != null || first.items.size > 1 || first.continuation == null) return first
-            val second = sequence { YouTube.shorts(first.continuation) } ?: return first
-            return ShortsSourceBatch(first.items + second.items, second.continuation)
+            val feeds = accountFeeds ?: return null
+            if (accountShortsKey() == null) return null
+            return sequence { feeds.shortsPage(continuation) }
         }
 
         override suspend fun related(

@@ -52,7 +52,7 @@ import io.github.aedev.flow.ui.theme.PlayerScrimContent
 import io.github.aedev.flow.ui.theme.PlayerScrimPanel
 import io.github.aedev.flow.utils.YouTubeLink
 
-private val AvatarSize = 32.dp
+private val AvatarSize = 34.dp
 private val ChannelRowSpacing = 8.dp
 private val TitleSpacing = 8.dp
 private val MetadataSpacing = 2.dp
@@ -153,7 +153,7 @@ internal fun ShortsMetadataOverlay(
             text = short.title,
             style = MaterialTheme.typography.bodyMedium.copy(shadow = ShortsOverlayDefaults.TextShadow),
             color = PlayerScrimContent,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.clickable(onClick = onDescriptionClick),
         )

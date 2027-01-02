@@ -155,8 +155,15 @@ fun ShortsScreen(
             sheetInsets.shrinkEnabled = canShrinkReel
         }
         val screenSheetOpen = showCommentsSheet || showDescriptionSheet || settingsSheet.isOpen || settingsSheet.downloadVideo != null
+        val requiresLogin by viewModel.requiresLogin.collectAsState()
 
         when {
+            requiresLogin && source is ShortsQueueSource.Feed -> {
+                io.github.aedev.flow.ui.components.shared.YouTubeLoginGate(
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+
             uiState.isLoading && uiState.shorts.isEmpty() -> {
                 FlowLoadingIndicator()
             }
@@ -333,10 +340,16 @@ fun ShortsScreen(
             )
         }
 
+        val anyShortPlaying by ShortsPlayerPool.getInstance().anyPlaying.collectAsState()
         ShortsTopBar(
-            visible = uiState.shorts.isNotEmpty() && !isInPip,
+            visible = uiState.shorts.isNotEmpty() && !isInPip && !requiresLogin,
             showBackButton = source != ShortsQueueSource.Feed,
             onBack = onBack,
+            isPaused = !anyShortPlaying,
+            onMoreClick = {
+                val active = uiState.shorts.getOrNull(uiState.currentIndex)
+                if (active != null) settingsSheet.open(uiState.currentIndex, active.id)
+            },
             modifier = Modifier.align(Alignment.TopCenter),
             onSearch = onSearch,
         )
