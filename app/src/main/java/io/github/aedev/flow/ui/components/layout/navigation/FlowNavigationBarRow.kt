@@ -120,37 +120,7 @@ internal fun FlowNavigationBarRow(
                 }
             }
         },
-        modifier =
-            modifier
-                .drawBehind {
-                    if (open < 0) return@drawBehind
-                    val slotWidth = size.width / count
-                    val half = IndicatorWidth.toPx() / 2f * indicator.widthScale
-                    val span =
-                        fitIndicator(
-                            start = (indicator.start + 0.5f) * slotWidth - half,
-                            end = (indicator.end + 0.5f) * slotWidth + half,
-                            total = size.width,
-                            minWidth = half * 2f,
-                        )
-                    var start = unpackFloat1(span)
-                    var end = unpackFloat2(span)
-                    if (layoutDirection == LayoutDirection.Rtl) {
-                        val mirroredStart = size.width - end
-                        end = size.width - start
-                        start = mirroredStart
-                    }
-                    val restHeight = IndicatorHeight.toPx()
-                    val height = restHeight * indicator.heightScale
-                    val centred = (size.height - restHeight) / 2f
-                    val top = centred + (ItemVerticalPadding.toPx() - centred) * towardLabelled.value + (restHeight - height) / 2f
-                    drawRoundRect(
-                        color = indicatorColor,
-                        topLeft = Offset(start, top),
-                        size = Size(end - start, height),
-                        cornerRadius = CornerRadius(height / 2f),
-                    )
-                }.then(scrubModifier),
+        modifier = modifier.then(scrubModifier),
     ) { measurables, constraints ->
         val slotWidth = constraints.maxWidth / count.coerceAtLeast(1)
         val minHeight = maxOf(constraints.minHeight, FlowNavigationDefaults.BarHeight.roundToPx())

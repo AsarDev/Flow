@@ -75,7 +75,9 @@ fun ShortsScreen(
     bottomNavOverlayPadding: Dp = 0.dp,
     modifier: Modifier = Modifier,
     onSearch: (() -> Unit)? = null,
-    viewModel: ShortsViewModel = hiltViewModel(),
+    viewModel: ShortsViewModel =
+        (LocalContext.current as? androidx.activity.ComponentActivity)?.let { hiltViewModel(it) }
+            ?: hiltViewModel(),
 ) {
     val context = LocalContext.current
     val playerPreferences = remember(context) { PlayerPreferences(context) }

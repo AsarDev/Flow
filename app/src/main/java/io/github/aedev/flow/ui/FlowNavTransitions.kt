@@ -1,28 +1,26 @@
 package io.github.aedev.flow.ui
 
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.navigation.NavBackStackEntry
 import io.github.aedev.flow.ui.components.layout.navigation.FlowTab
 import io.github.aedev.flow.ui.theme.NavigationMotion
 
 /** How the screen changes between two back stack entries. */
 internal enum class NavTransitionKind {
-    /** A route that leaves on its first frame (or Shorts tab) is involved: nothing moves. */
+    /** A route that leaves on its first frame is involved: nothing moves. */
     NONE,
 
-    /** Between two tabs' first screens: a clean fade-through. */
+    /** Between two tabs' first screens: a fade-through, since neither is deeper than the other. */
     TAB,
 
-    /** Into or out of a page/settings: AsarTube's crisp zoom-fade transition. */
+    /** Into or out of a page: it slides in from the edge. */
     PAGE,
 }
 
@@ -51,19 +49,22 @@ internal fun navTransitionKind(
 }
 
 /**
- * The NavHost's transitions using AsarTube's exact settings/page click & back animations:
- * - enter (`settings_enter.xml`): alpha 0->1 (240ms), scale 0.95->1.0 (260ms), FastOutSlowIn
- * - exit (`settings_exit.xml`): alpha 1->0 (200ms), scale 1.0->0.97 (220ms), FastOutSlowIn
- * - popEnter (`settings_pop_enter.xml`): alpha 0->1 (220ms), scale 0.97->1.0 (240ms), FastOutSlowIn
- * - popExit (`settings_pop_exit.xml`): alpha 1->0 (220ms), scale 1.0->0.95 (240ms), FastOutSlowIn
- * Shorts switches instantaneously (`NONE`) to eliminate any pager/surface shake.
+ * The NavHost's transitions. A page slides in over the page it came from, which drifts a quarter
+ * of the way out underneath. Only translation changes, so neither page needs an offscreen layer.
+ * With [reducedMotion] (a low-RAM phone, battery saver) tabs swap at once and pages slide briskly.
  */
 internal class FlowNavTransitions(
     private val searchIsTab: () -> Boolean,
     private val reducedMotion: () -> Boolean = { false },
 ) {
+    private fun pageSlide() = if (reducedMotion()) NavigationMotion.PageSlideBrisk else NavigationMotion.PageSlide
+
     private var tabTapTargetId: String? = null
 
+    /**
+     * Called right after a tab tap navigates, with the entry it landed on. A tab can reopen on a
+     * page deeper in its saved stack, and that switch still fades through like any other.
+     */
     fun markTabTap(entryId: String?) {
         tabTapTargetId = entryId
     }
@@ -92,9 +93,7 @@ internal class FlowNavTransitions(
         when (kind()) {
             NavTransitionKind.NONE -> EnterTransition.None
             NavTransitionKind.TAB -> fadeIn(NavigationMotion.TabFadeIn)
-            NavTransitionKind.PAGE ->
-                fadeIn(tween(240, easing = FastOutSlowInEasing)) +
-                    scaleIn(initialScale = 0.95f, animationSpec = tween(260, easing = FastOutSlowInEasing))
+            NavTransitionKind.PAGE -> slideIntoContainer(SlideDirection.Start, pageSlide())
         }
     }
 
@@ -102,9 +101,7 @@ internal class FlowNavTransitions(
         when (kind()) {
             NavTransitionKind.NONE -> ExitTransition.None
             NavTransitionKind.TAB -> fadeOut(NavigationMotion.TabFadeOut)
-            NavTransitionKind.PAGE ->
-                fadeOut(tween(200, easing = FastOutSlowInEasing)) +
-                    scaleOut(targetScale = 0.97f, animationSpec = tween(220, easing = FastOutSlowInEasing))
+            NavTransitionKind.PAGE -> slideOutOfContainer(SlideDirection.Start, pageSlide()) { it / UNDERNEATH_SHARE }
         }
     }
 
@@ -112,9 +109,7 @@ internal class FlowNavTransitions(
         when (kind()) {
             NavTransitionKind.NONE -> EnterTransition.None
             NavTransitionKind.TAB -> fadeIn(NavigationMotion.TabFadeIn)
-            NavTransitionKind.PAGE ->
-                fadeIn(tween(220, easing = FastOutSlowInEasing)) +
-                    scaleIn(initialScale = 0.97f, animationSpec = tween(240, easing = FastOutSlowInEasing))
+            NavTransitionKind.PAGE -> slideIntoContainer(SlideDirection.End, pageSlide()) { it / UNDERNEATH_SHARE }
         }
     }
 
@@ -122,19 +117,18 @@ internal class FlowNavTransitions(
         when (kind()) {
             NavTransitionKind.NONE -> ExitTransition.None
             NavTransitionKind.TAB -> fadeOut(NavigationMotion.TabFadeOut)
-            NavTransitionKind.PAGE ->
-                fadeOut(tween(220, easing = FastOutSlowInEasing)) +
-                    scaleOut(targetScale = 0.95f, animationSpec = tween(240, easing = FastOutSlowInEasing))
+            NavTransitionKind.PAGE -> slideOutOfContainer(SlideDirection.End, pageSlide())
         }
     }
 
+    // A back gesture seeks these by its progress, so every part shares one linear duration and
+    // follows the finger; a spring's open-ended duration let the fades finish a quarter of the way
+    // in and left a cancelled gesture's state behind for the next one (#1069).
     val predictivePopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.(Int) -> EnterTransition = {
         when (kind()) {
             NavTransitionKind.NONE -> EnterTransition.None
             NavTransitionKind.TAB -> fadeIn(tween(PREDICTIVE_BACK_DURATION_MS, easing = LinearEasing))
-            NavTransitionKind.PAGE ->
-                fadeIn(tween(PREDICTIVE_BACK_DURATION_MS, easing = LinearEasing)) +
-                    scaleIn(initialScale = 0.97f, animationSpec = tween(PREDICTIVE_BACK_DURATION_MS, easing = LinearEasing))
+            NavTransitionKind.PAGE -> slideIntoContainer(SlideDirection.End, predictiveBackSpec()) { it / UNDERNEATH_SHARE }
         }
     }
 
@@ -142,11 +136,12 @@ internal class FlowNavTransitions(
         when (kind()) {
             NavTransitionKind.NONE -> ExitTransition.None
             NavTransitionKind.TAB -> fadeOut(tween(PREDICTIVE_BACK_DURATION_MS, easing = LinearEasing))
-            NavTransitionKind.PAGE ->
-                fadeOut(tween(PREDICTIVE_BACK_DURATION_MS, easing = LinearEasing)) +
-                    scaleOut(targetScale = 0.95f, animationSpec = tween(PREDICTIVE_BACK_DURATION_MS, easing = LinearEasing))
+            NavTransitionKind.PAGE -> slideOutOfContainer(SlideDirection.End, predictiveBackSpec())
         }
     }
+
+    private fun <T> predictiveBackSpec() = tween<T>(PREDICTIVE_BACK_DURATION_MS, easing = LinearEasing)
 }
 
-private const val PREDICTIVE_BACK_DURATION_MS = 240
+private const val PREDICTIVE_BACK_DURATION_MS = 300
+private const val UNDERNEATH_SHARE = 4

@@ -2,16 +2,10 @@ package io.github.aedev.flow.ui.screens.settings
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
@@ -149,29 +143,11 @@ fun SettingsHost(
         if (!selectedRowFocus.requestFocus()) listFocus.requestFocus()
     }
 
-    val bg = MaterialTheme.colorScheme.background
-    var lastDepth by rememberSaveable { mutableStateOf(stack.size) }
-    val popping = stack.size < lastDepth
-
     CompositionLocalProvider(LocalNewSettings provides rememberNewSettings()) {
         NavigableListDetailPaneScaffold(
             navigator = navigator,
-            modifier = Modifier.fillMaxSize().background(bg),
             listPane = {
-                AnimatedPane(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .background(bg)
-                            .focusRequester(listFocus)
-                            .dpadFocusGroup(),
-                    enterTransition =
-                        fadeIn(tween(220, easing = FastOutSlowInEasing)) +
-                            scaleIn(initialScale = 0.97f, animationSpec = tween(240, easing = FastOutSlowInEasing)),
-                    exitTransition =
-                        fadeOut(tween(200, easing = FastOutSlowInEasing)) +
-                            scaleOut(targetScale = 0.97f, animationSpec = tween(220, easing = FastOutSlowInEasing)),
-                ) {
+                AnimatedPane(modifier = Modifier.focusRequester(listFocus).dpadFocusGroup()) {
                     SettingsHomeScreen(
                         selected = if (twoPane) current.destination.root else null,
                         onOpen = ::openFromList,
@@ -185,54 +161,25 @@ fun SettingsHost(
             detailPane = {
                 AnimatedPane(
                     modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .background(bg)
-                            .then(
-                                if (dpad) {
-                                    Modifier
-                                        .onFocusChanged { pageHasFocus = it.hasFocus }
-                                        .focusRequester(pageFocus)
-                                        .dpadFocusGroup()
-                                } else {
-                                    Modifier
-                                },
-                            ),
-                    enterTransition =
-                        fadeIn(tween(240, easing = FastOutSlowInEasing)) +
-                            scaleIn(initialScale = 0.95f, animationSpec = tween(260, easing = FastOutSlowInEasing)),
-                    exitTransition =
-                        fadeOut(tween(220, easing = FastOutSlowInEasing)) +
-                            scaleOut(targetScale = 0.95f, animationSpec = tween(240, easing = FastOutSlowInEasing)),
+                        if (dpad) {
+                            Modifier
+                                .onFocusChanged { pageHasFocus = it.hasFocus }
+                                .focusRequester(pageFocus)
+                                .dpadFocusGroup()
+                        } else {
+                            Modifier
+                        },
                 ) {
                     // Registered after the scaffold's own Back, which would show the list, and before the pages' own.
                     BackHandler(enabled = returnsToCaller && stack.size <= 1, onBack = onExit)
-                    LaunchedEffect(stack.size) { lastDepth = stack.size }
+                    val spec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
                     AnimatedContent(
                         targetState = current,
-                        transitionSpec = {
-                            if (popping) {
-                                (
-                                    fadeIn(tween(220, easing = FastOutSlowInEasing)) +
-                                        scaleIn(initialScale = 0.97f, animationSpec = tween(240, easing = FastOutSlowInEasing))
-                                ) togetherWith (
-                                    fadeOut(tween(220, easing = FastOutSlowInEasing)) +
-                                        scaleOut(targetScale = 0.95f, animationSpec = tween(240, easing = FastOutSlowInEasing))
-                                )
-                            } else {
-                                (
-                                    fadeIn(tween(240, easing = FastOutSlowInEasing)) +
-                                        scaleIn(initialScale = 0.95f, animationSpec = tween(260, easing = FastOutSlowInEasing))
-                                ) togetherWith (
-                                    fadeOut(tween(200, easing = FastOutSlowInEasing)) +
-                                        scaleOut(targetScale = 0.97f, animationSpec = tween(220, easing = FastOutSlowInEasing))
-                                )
-                            }
-                        },
+                        transitionSpec = { fadeIn(spec) togetherWith fadeOut(spec) },
                         contentKey = { it.destination },
                         label = "settingsDetail",
                     ) { target ->
-                        Box(modifier = Modifier.fillMaxSize().background(bg).then(dpadFocusOnEnter())) {
+                        Box(modifier = dpadFocusOnEnter()) {
                             pageStates.SaveableStateProvider(target.destination.id) {
                                 SettingsDetail(
                                     target = target,
