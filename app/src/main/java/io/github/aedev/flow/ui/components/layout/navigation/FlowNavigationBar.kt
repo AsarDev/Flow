@@ -16,9 +16,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.NavBarLabels
 import io.github.aedev.flow.ui.theme.bottomBarBlurTint
@@ -46,6 +49,7 @@ internal fun FlowNavigationBar(
     blur: BarBackdrop? = null,
 ) {
     val container = MaterialTheme.colorScheme.surface
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant
     val barModifier =
         modifier.then(
             if (blur == null) {
@@ -77,7 +81,18 @@ internal fun FlowNavigationBar(
                 else -> -1
             }
         ShortNavigationBar(
-            modifier = barModifier,
+            modifier =
+                barModifier.then(
+                    Modifier.drawBehind {
+                        val stroke = 0.5.dp.toPx()
+                        drawLine(
+                            color = dividerColor,
+                            start = Offset(0f, stroke / 2f),
+                            end = Offset(size.width, stroke / 2f),
+                            strokeWidth = stroke,
+                        )
+                    },
+                ),
             containerColor = containerColor,
             arrangement = ShortNavigationBarArrangement.EqualWeight,
         ) {

@@ -421,14 +421,7 @@ fun FlowApp(
             barCovered = isPlayerCoveringContent,
             barCoveredFraction = { if (playerVisible) 1f - playerSheetState.fraction else 0f },
             barScrollState = navScrollState,
-            barLook =
-                bottomNavLook.copy(
-                    style = NavBarStyle.STANDARD,
-                    labels = io.github.aedev.flow.data.local.NavBarLabels.ALWAYS,
-                    scroll = NavBarScroll.SHRINK,
-                    bounce = false,
-                    iconPop = false,
-                ),
+            barLook = bottomNavLook,
             barBlur = barBlur,
             barSongCover = currentMusicTrack?.highResThumbnailUrl.takeIf { isMusicSheetShown && !musicPlayerSheetState.isDismissed },
             railVisible = isNavigationRailVisible,

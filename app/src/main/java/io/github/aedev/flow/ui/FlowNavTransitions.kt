@@ -81,9 +81,8 @@ internal class FlowNavTransitions(
                 searchIsTab = searchIsTab(),
             )
         val tabSwitch = kind == NavTransitionKind.TAB || (kind == NavTransitionKind.PAGE && tapTarget == targetState.id)
-        val involvesShorts = initialState.flowTab() == FlowTab.Shorts || targetState.flowTab() == FlowTab.Shorts
         return when {
-            tabSwitch && (reducedMotion() || involvesShorts) -> NavTransitionKind.NONE
+            tabSwitch && reducedMotion() -> NavTransitionKind.NONE
             tabSwitch -> NavTransitionKind.TAB
             else -> kind
         }

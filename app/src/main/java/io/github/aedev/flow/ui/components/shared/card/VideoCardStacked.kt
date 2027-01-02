@@ -172,9 +172,14 @@ private fun StackedCardText(
 
 @Composable
 internal fun stackedThumbnailShape(
-    @Suppress("UNUSED_PARAMETER") dense: Boolean,
-    @Suppress("UNUSED_PARAMETER") fullBleed: Boolean,
-): Shape = RectangleShape
+    dense: Boolean,
+    fullBleed: Boolean,
+): Shape =
+    when {
+        fullBleed -> RectangleShape
+        dense -> MaterialTheme.shapes.medium
+        else -> MaterialTheme.shapes.large
+    }
 
 private val DenseTextSpacing = 2.dp
 private val DenseDetailsTopPadding = 6.dp

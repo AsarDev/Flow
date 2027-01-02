@@ -383,10 +383,12 @@ fun VideoPlayerSurface(
                 video.thumbnailUrl.ifBlank {
                     "https://i.ytimg.com/vi/${video.id}/hqdefault.jpg"
                 }
+            val fallbackPainter = coil3.compose.rememberAsyncImagePainter("https://i.ytimg.com/vi/${video.id}/hqdefault.jpg")
             AsyncImage(
                 model = posterUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                error = fallbackPainter,
                 modifier = Modifier.fillMaxSize(),
             )
         }
