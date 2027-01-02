@@ -510,6 +510,21 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Fusion (Kinetic Signal Play on dark background) -->
+        <activity-alias
+            android:name=".IconFusion"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_fusion"
+            android:roundIcon="@mipmap/ic_launcher_fusion_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- Flow Play (white background, red video frame + play mark) -->
         <activity-alias
             android:name=".IconFlowPlay"

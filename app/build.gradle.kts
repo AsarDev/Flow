@@ -56,10 +56,10 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.asardev.flow.app"
+        applicationId = "com.fusion.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 23
+        versionCode = 24
         versionName = "3.1.0"
 
         buildConfigField("int", "NIGHTLY_RUN", "0")
@@ -100,7 +100,7 @@ android {
             dimension = "version"
             isDefault = true
             buildConfigField("Boolean", "UPDATER_ENABLED", "false")
-            buildConfigField("String", "UPDATE_APK_PREFIX", "\"flow\"")
+            buildConfigField("String", "UPDATE_APK_PREFIX", "\"fusion\"")
             buildConfigField("String", "DISCORD_APPLICATION_ID", "\"1526515771021328514\"")
         }
         create("foss") {
@@ -131,7 +131,7 @@ android {
             keyAlias = (project.findProperty("keyAlias") as? String)
                 ?: localProperties.getProperty("keyAlias")
                 ?: System.getenv("KEY_ALIAS")
-                ?: "asardevflow"
+                ?: "asardevfusion"
             keyPassword = (project.findProperty("keyPassword") as? String)
                 ?: localProperties.getProperty("keyPassword")
                 ?: System.getenv("KEY_PASSWORD")
@@ -160,8 +160,8 @@ android {
         release {
             buildConfigField("String", "UPDATE_CHANNEL", "\"stable\"")
             isDebuggable = false
-            isMinifyEnabled = false
-            isShrinkResources = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

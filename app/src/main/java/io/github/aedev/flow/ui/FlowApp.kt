@@ -229,10 +229,9 @@ fun FlowApp(
 
     val navScrollState =
         rememberFlowNavigationScrollState(
-            // A screen reader exploring by touch would otherwise land on a bar that has moved off screen.
-            hideOnScroll = bottomNavHideOnScroll && !usesNavigationRail && !rememberTouchExplorationEnabled(),
+            hideOnScroll = false,
             routeKey = currentEntry?.id ?: currentRoute.value,
-            locked = currentRoute.value == SHORTS_ROUTE_KEY,
+            locked = true,
         )
 
     val isInPipMode by GlobalPlayerState.isInPipMode.collectAsState()
@@ -421,7 +420,13 @@ fun FlowApp(
             barCovered = isPlayerCoveringContent,
             barCoveredFraction = { if (playerVisible) 1f - playerSheetState.fraction else 0f },
             barScrollState = navScrollState,
-            barLook = bottomNavLook,
+            barLook =
+                bottomNavLook.copy(
+                    style = NavBarStyle.STANDARD,
+                    scroll = NavBarScroll.SHRINK,
+                    bounce = false,
+                    iconPop = false,
+                ),
             barBlur = barBlur,
             barSongCover = currentMusicTrack?.highResThumbnailUrl.takeIf { isMusicSheetShown && !musicPlayerSheetState.isDismissed },
             railVisible = isNavigationRailVisible,
