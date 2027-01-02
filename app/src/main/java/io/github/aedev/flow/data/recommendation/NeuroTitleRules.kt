@@ -90,9 +90,12 @@ internal class NeuroTitleRules private constructor(
 
     /** The longest such phrase in words. */
     val phraseMax: Int =
-        maxOf((formatPhrases.keys + idioms).maxOf { it.count { c -> c == ' ' } }, NeuroKeySpec.LONGEST_EXPRESSION_WORDS - 1) + 1
+        maxOf(
+            (formatPhrases.keys + idioms).maxOfOrNull { it.count { c -> c == ' ' } } ?: 0,
+            NeuroKeySpec.LONGEST_EXPRESSION_WORDS - 1,
+        ) + 1
 
-    private fun list(name: String): List<String> = blocks[name] ?: error("rules.txt has no [$name]")
+    private fun list(name: String): List<String> = blocks[name].orEmpty()
 
     private fun set(name: String): Set<String> = list(name).toHashSet()
 
