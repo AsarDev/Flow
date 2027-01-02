@@ -172,10 +172,23 @@ fun SettingsHost(
                 ) {
                     // Registered after the scaffold's own Back, which would show the list, and before the pages' own.
                     BackHandler(enabled = returnsToCaller && stack.size <= 1, onBack = onExit)
-                    val spec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+                    val enterEase = remember { androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f) }
+                    val exitEase = remember { androidx.compose.animation.core.CubicBezierEasing(0.4f, 0f, 0.2f, 1f) }
                     AnimatedContent(
                         targetState = current,
-                        transitionSpec = { fadeIn(spec) togetherWith fadeOut(spec) },
+                        transitionSpec = {
+                            (
+                                androidx.compose.animation.scaleIn(
+                                    initialScale = 0.90f,
+                                    animationSpec = androidx.compose.animation.core.tween(380, easing = enterEase),
+                                ) + fadeIn(androidx.compose.animation.core.tween(260, easing = enterEase))
+                            ) togetherWith (
+                                androidx.compose.animation.scaleOut(
+                                    targetScale = 0.94f,
+                                    animationSpec = androidx.compose.animation.core.tween(240, easing = exitEase),
+                                ) + fadeOut(androidx.compose.animation.core.tween(180, easing = exitEase))
+                            )
+                        },
                         contentKey = { it.destination },
                         label = "settingsDetail",
                     ) { target ->

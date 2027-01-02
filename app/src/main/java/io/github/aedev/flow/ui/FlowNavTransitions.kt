@@ -4,13 +4,24 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.navigation.NavBackStackEntry
 import io.github.aedev.flow.ui.components.layout.navigation.FlowTab
 import io.github.aedev.flow.ui.theme.NavigationMotion
+
+// MeeTube MobileRecapActivity.java morph easing & durations
+private val MeeTubeMorphEnterEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+private val MeeTubeMorphExitEasing = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
+private val SettingsButtonOrigin = TransformOrigin(0.92f, 0.06f)
+private const val MORPH_ENTER_MS = 560
+private const val MORPH_EXIT_MS = 500
 
 /** How the screen changes between two back stack entries. */
 internal enum class NavTransitionKind {
@@ -22,6 +33,9 @@ internal enum class NavTransitionKind {
 
     /** Into or out of a page: it slides in from the edge. */
     PAGE,
+
+    /** Settings open/close: MeeTube Recap 2026 button-origin morph. */
+    MORPH,
 }
 
 private val INSTANT_ROUTES =
@@ -34,6 +48,8 @@ private val INSTANT_ROUTES =
         WIDGET_PLAYLIST_ROUTE,
     )
 
+private fun isSettingsRoute(route: String?): Boolean = route == "settings" || route?.startsWith("settings?") == true
+
 /** Search counts as a tab only when the bar has a Search tab; otherwise it is a page over the tab it was opened from. */
 internal fun navTransitionKind(
     fromRoute: String?,
@@ -43,6 +59,7 @@ internal fun navTransitionKind(
     searchIsTab: Boolean,
 ): NavTransitionKind {
     if (fromRoute in INSTANT_ROUTES || toRoute in INSTANT_ROUTES) return NavTransitionKind.NONE
+    if (isSettingsRoute(fromRoute) || isSettingsRoute(toRoute)) return NavTransitionKind.MORPH
     val searchInvolved = fromTab == FlowTab.Search || toTab == FlowTab.Search
     val twoTabs = fromTab != null && toTab != null && fromTab != toTab
     return if (twoTabs && (!searchInvolved || searchIsTab)) NavTransitionKind.TAB else NavTransitionKind.PAGE
@@ -93,6 +110,12 @@ internal class FlowNavTransitions(
             NavTransitionKind.NONE -> EnterTransition.None
             NavTransitionKind.TAB -> fadeIn(NavigationMotion.TabFadeIn)
             NavTransitionKind.PAGE -> slideIntoContainer(SlideDirection.Start, pageSlide())
+            NavTransitionKind.MORPH ->
+                scaleIn(
+                    initialScale = 0.08f,
+                    transformOrigin = SettingsButtonOrigin,
+                    animationSpec = tween(MORPH_ENTER_MS, easing = MeeTubeMorphEnterEasing),
+                ) + fadeIn(tween(260, easing = MeeTubeMorphEnterEasing))
         }
     }
 
@@ -101,6 +124,7 @@ internal class FlowNavTransitions(
             NavTransitionKind.NONE -> ExitTransition.None
             NavTransitionKind.TAB -> fadeOut(NavigationMotion.TabFadeOut)
             NavTransitionKind.PAGE -> slideOutOfContainer(SlideDirection.Start, pageSlide()) { it / UNDERNEATH_SHARE }
+            NavTransitionKind.MORPH -> fadeOut(tween(220, easing = MeeTubeMorphExitEasing))
         }
     }
 
@@ -109,6 +133,7 @@ internal class FlowNavTransitions(
             NavTransitionKind.NONE -> EnterTransition.None
             NavTransitionKind.TAB -> fadeIn(NavigationMotion.TabFadeIn)
             NavTransitionKind.PAGE -> slideIntoContainer(SlideDirection.End, pageSlide()) { it / UNDERNEATH_SHARE }
+            NavTransitionKind.MORPH -> fadeIn(tween(260, easing = MeeTubeMorphEnterEasing))
         }
     }
 
@@ -117,6 +142,12 @@ internal class FlowNavTransitions(
             NavTransitionKind.NONE -> ExitTransition.None
             NavTransitionKind.TAB -> fadeOut(NavigationMotion.TabFadeOut)
             NavTransitionKind.PAGE -> slideOutOfContainer(SlideDirection.End, pageSlide())
+            NavTransitionKind.MORPH ->
+                scaleOut(
+                    targetScale = 0.08f,
+                    transformOrigin = SettingsButtonOrigin,
+                    animationSpec = tween(MORPH_EXIT_MS, easing = MeeTubeMorphExitEasing),
+                ) + fadeOut(tween(180, delayMillis = 280, easing = MeeTubeMorphExitEasing))
         }
     }
 
@@ -128,6 +159,7 @@ internal class FlowNavTransitions(
             NavTransitionKind.NONE -> EnterTransition.None
             NavTransitionKind.TAB -> fadeIn(tween(PREDICTIVE_BACK_DURATION_MS, easing = LinearEasing))
             NavTransitionKind.PAGE -> slideIntoContainer(SlideDirection.End, predictiveBackSpec()) { it / UNDERNEATH_SHARE }
+            NavTransitionKind.MORPH -> fadeIn(tween(PREDICTIVE_BACK_DURATION_MS, easing = LinearEasing))
         }
     }
 
@@ -136,6 +168,12 @@ internal class FlowNavTransitions(
             NavTransitionKind.NONE -> ExitTransition.None
             NavTransitionKind.TAB -> fadeOut(tween(PREDICTIVE_BACK_DURATION_MS, easing = LinearEasing))
             NavTransitionKind.PAGE -> slideOutOfContainer(SlideDirection.End, predictiveBackSpec())
+            NavTransitionKind.MORPH ->
+                scaleOut(
+                    targetScale = 0.08f,
+                    transformOrigin = SettingsButtonOrigin,
+                    animationSpec = tween(PREDICTIVE_BACK_DURATION_MS, easing = LinearEasing),
+                ) + fadeOut(tween(PREDICTIVE_BACK_DURATION_MS, easing = LinearEasing))
         }
     }
 

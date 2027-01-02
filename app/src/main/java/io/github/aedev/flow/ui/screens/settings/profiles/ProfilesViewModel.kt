@@ -17,6 +17,7 @@ import io.github.aedev.flow.data.profile.SwitchRefusal
 import io.github.aedev.flow.data.profile.SwitchResult
 import io.github.aedev.flow.platform.shortcuts.ProfileShortcuts
 import io.github.aedev.flow.sync2.service.LinkedProfiles
+import io.github.aedev.flow.ui.components.profiles.ProfileSheetEntry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.Optional
 import javax.inject.Inject
 
 internal sealed interface ProfilesMessage {
@@ -52,7 +54,9 @@ internal class ProfilesViewModel
         private val switcher: ProfileSwitcher,
         linked: LinkedProfiles,
         private val shortcuts: ProfileShortcuts,
+        profileSheetEntry: Optional<ProfileSheetEntry>,
     ) : ViewModel() {
+        val profileEntry: ProfileSheetEntry? = profileSheetEntry.orElse(null)
         val state: StateFlow<ProfileRegistryState?> = profiles.state.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
         /** The profiles that sync with the other linked devices. */

@@ -59,10 +59,9 @@ class InnerTubeShortsFeedSources
     ) : ShortsFeedSources {
         private val accountFeeds = accountFeeds.orElse(null)
 
-        /** The account whose own Shorts feed the seedless chain reads, when Home is set to the account's feed. */
+        /** The signed-in account whose own Shorts feed the seedless chain reads automatically. */
         suspend fun accountShortsKey(): String? {
             val feeds = accountFeeds ?: return null
-            if (playerPreferences.homeSource.first() != HomeSource.ACCOUNT) return null
             return feeds.currentAccountKey()
         }
 

@@ -46,8 +46,6 @@ internal fun ProfilesScreen(
     val synced by viewModel.synced.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val profiles = state?.profiles.orEmpty()
-    val atLimit = profiles.size >= ProfileRegistry.MAX_PROFILES
 
     ProfilesMessageEffect(message, snackbarHostState, viewModel::consumeMessage)
 
@@ -57,40 +55,13 @@ internal fun ProfilesScreen(
         highlight = highlight,
         snackbarHostState = snackbarHostState,
     ) {
-        group(key = "profiles.list") {
-            profiles.forEach { profile ->
-                row("profiles.${profile.id}") { shape ->
-                    ProfileRow(
-                        profile = profile,
-                        running = profile.id == viewModel.runningId,
-                        syncs = profile.id in synced,
-                        enabled = !busy,
-                        shape = shape,
-                        onEdit = { onNavigate(SettingsTarget(SettingsDestination.PROFILE_EDIT, tab = profile.id)) },
-                    )
+        val entry = viewModel.profileEntry
+        if (entry != null) {
+            group(key = "profiles.youtube") {
+                row("profiles.youtube.account") { shape ->
+                    entry.Row(shape = shape, closeSheet = {})
                 }
             }
-        }
-        group(key = "profiles.actions") {
-            nav(
-                ProfilesIndex.add,
-                icon = Icons.Outlined.PersonAdd,
-                showChevron = false,
-                enabled = !atLimit && !busy,
-                valueText = { if (atLimit) stringResource(R.string.profiles_limit, ProfileRegistry.MAX_PROFILES) else null },
-                onClick = { onNavigate(SettingsTarget(SettingsDestination.PROFILE_EDIT)) },
-            )
-            switch(
-                ProfilesIndex.askWhosWatching,
-                checked = state?.askWhosWatching ?: true,
-                onCheckedChange = viewModel::setAskWhosWatching,
-            )
-        }
-        if (profiles.isNotEmpty()) {
-            notice("profiles.count", text = {
-                stringResource(R.string.profiles_count, profiles.size, ProfileRegistry.MAX_PROFILES) + "\n\n" +
-                    stringResource(R.string.profiles_footer)
-            })
         }
     }
 }

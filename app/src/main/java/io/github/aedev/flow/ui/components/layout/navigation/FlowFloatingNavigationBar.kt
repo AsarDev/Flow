@@ -1,63 +1,99 @@
 package io.github.aedev.flow.ui.components.layout.navigation
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShortNavigationBarDefaults
 import androidx.compose.material3.ShortNavigationBarItemDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.unpackFloat1
-import androidx.compose.ui.util.unpackFloat2
 import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.NavBarLabels
 import io.github.aedev.flow.data.local.NavBarLook
 import io.github.aedev.flow.ui.components.shared.MediaMiniBarDefaults
-import io.github.aedev.flow.ui.theme.bottomBarBlurTint
-import io.github.aedev.flow.ui.utils.backdropBlur
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sign
 
-private const val SCRUB_SCALE = 1.035f
+// Exact constants ported from shteeeb/NewTube_Plus LiquidNav.java
+private const val LIQUID_BAR_HEIGHT_DP = 64f
 private const val LIQUID_GROW_HEIGHT_DP = 9f
 private const val LIQUID_INSET_X_DP = 6f
 private const val LIQUID_INSET_Y_DP = 5f
-private const val LIQUID_LIFT_DAMPING = 0.52f
-private const val LIQUID_LIFT_STIFFNESS = 380f
-private const val LIQUID_MOTION_EPSILON = 0.02f
+private const val LIQUID_RIM_DP = 1.15f
+private const val LIQUID_EDGE_RESISTANCE = 0.25f
+private const val LIQUID_SNAP_THRESHOLD = 0.35f
+
+private const val TRAVEL_STIFFNESS = 280.0
+private const val TRAVEL_DAMPING = 31.4
+private const val LIFT_STIFFNESS = 250.0
+private const val LIFT_DAMPING_X = 19.0
+private const val LIFT_DAMPING_Y = 22.1
+private const val MATERIAL_STIFFNESS = 1000.0
+private const val MATERIAL_DAMPING = 63.3
+private const val HANDOVER_START = 0.92
+private const val HANDOVER_TAU = 0.09
+private const val GLASS_RETURN_TAU = 0.05
+private const val FOLLOW_TAU = 0.05
+private const val SIGN_TAU = 0.25
+private const val SUBSTEP_DT = 1.0 / 240.0
+
+private const val SQUASH_SAMPLE_WINDOW = 0.3
+private const val SQUASH_SENSITIVITY = 0.00007
+private const val SQUASH_MAX_DEFORMATION = 0.12
+private const val SQUASH_RESPONSE_TIME = 0.18
 
 /** One slot of the floating bar: a tab, or the "More" slot when [tab] is null. */
 private data class FloatingNavSlot(
@@ -66,14 +102,16 @@ private data class FloatingNavSlot(
 )
 
 /**
- * The bottom bar in its floating style: Material's floating toolbar holding one row of tabs with a single
- * indicator that travels between them. Its front edge leads on the fast spring and its back edge follows on
- * the default one, so it stretches on the way, and every slot's width springs with it. The indicator follows
- * the slots as they are laid out and stops at the row's ends, where the toolbar would cut it off. Dragging
- * along the bar scrubs the indicator across the tabs and opens the one under the finger on release.
+ * Exact Jetpack Compose port of `shteeeb/NewTube_Plus`'s `LiquidNav.java`.
  *
- * Material's navigation items each draw their own indicator, so none can travel between them; the row is
- * built from foundation primitives inside Material's toolbar container instead.
+ * The selected tab sits on a soft pill inset inside its cell (`6dp x 5dp`). Selecting another tab
+ * or dragging across the bar lifts it on two under-damped springs (X damping `0.6`, Y damping
+ * `0.7`) up to `9dp` taller than the bar, travels on its own spring (`stiffness = 280`,
+ * `damping = 31.4`), stretches/squashes from its smoothed acceleration (`SquashModel`, clamped to
+ * `±12%`), sheds a luminous rim stroke on landing, and snaps back to the flat resting pill.
+ *
+ * The frame loop runs via [withFrameNanos] **only while animating or dragging** and suspends
+ * completely once settled — zero idle frame cost.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -101,9 +139,17 @@ internal fun FlowFloatingNavigationBar(
             else -> -1
         }
     val labels = if (open < 0 && look.labels == NavBarLabels.SELECTED) NavBarLabels.NEVER else look.labels
+    val folded = collapsed && open >= 0
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val haptic = LocalHapticFeedback.current
+    val touchSlop = LocalViewConfiguration.current.touchSlop
+    val colors = ShortNavigationBarItemDefaults.colors()
+    val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val rimColor = MaterialTheme.colorScheme.onSurface
+    val flatFillColor = colors.selectedIndicatorColor
 
     val metrics = rememberFloatingNavMetrics()
-    val density = LocalDensity.current
     val openNames = if (labels == NavBarLabels.ALWAYS) FloatingNavNames.BELOW else FloatingNavNames.NONE
     val windowWidth = LocalWindowInfo.current.containerSize.width
     val maxRowWidth = with(density) { windowWidth - 2 * (MediaMiniBarDefaults.CompactMargin + openNames.edgeGap).toPx() }
@@ -121,31 +167,66 @@ internal fun FlowFloatingNavigationBar(
             }
         }
     val geometry =
-        remember(nameWidths, open, labels, maxRowWidth, metrics, collapsed) {
+        remember(nameWidths, open, labels, maxRowWidth, metrics, folded) {
             floatingNavGeometry(
                 nameWidths,
                 open.coerceAtLeast(0),
                 labels,
                 maxRowWidth,
-                collapsed = collapsed && open >= 0,
+                collapsed = folded,
                 metrics = metrics,
             )
         }
-    val folded = collapsed && open >= 0
-    val fold =
-        animateFloatAsState(
-            targetValue = if (folded) 1f else 0f,
-            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-            label = "navFold",
-        )
 
-    val scrub = remember { NavScrubState() }
-    val scrubScale by animateFloatAsState(
-        targetValue = if (scrub.scrubbing) SCRUB_SCALE else 1f,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-        label = "navScrubScale",
-    )
+    val motion = remember { LiquidNavMotion(initialIndex = open.coerceAtLeast(0)) }
+    var barSize by remember { mutableStateOf(IntSize.Zero) }
     var menuOpen by remember { mutableStateOf(false) }
+
+    val onSelectSlot by rememberUpdatedState<(Int) -> Unit> { index ->
+        val tab = slots.getOrNull(index)?.tab
+        when {
+            folded -> onExpand()
+            tab != null -> onTabSelected(tab)
+            overflowTabs.isNotEmpty() -> menuOpen = true
+        }
+    }
+
+    // Follow external selection changes (taps, swipes, back navigation).
+    LaunchedEffect(open, slots.size) {
+        if (open >= 0 && slots.isNotEmpty()) {
+            if (!motion.placed) {
+                motion.snapTo(open)
+            } else if (!motion.isDragging && open != motion.index) {
+                motion.animateTo(open)
+            }
+        }
+    }
+
+    // Run the semi-implicit Euler simulation only while the pill is moving/dragging.
+    val stepDp =
+        if (slots.size >= 2 && barSize.width > 0) {
+            (barSize.width.toFloat() / slots.size) / density.density
+        } else if (barSize.width > 0) {
+            barSize.width.toFloat() / density.density
+        } else {
+            64f
+        }
+    LaunchedEffect(motion.runToken, stepDp) {
+        if (!motion.running) return@LaunchedEffect
+        var lastFrameNanos = -1L
+        while (motion.running) {
+            val frameNanos = withFrameNanos { it }
+            val dt = if (lastFrameNanos < 0L) 0.0 else ((frameNanos - lastFrameNanos) / 1e9).coerceAtMost(0.1)
+            lastFrameNanos = frameNanos
+            motion.tick(dt, frameNanos / 1e9, stepDp.toDouble())
+        }
+    }
+
+    val belowNames = geometry.names == FloatingNavNames.BELOW
+    val pillInsetX = with(density) { LIQUID_INSET_X_DP.dp.toPx() }
+    val pillInsetY = with(density) { LIQUID_INSET_Y_DP.dp.toPx() }
+    val pillGrowH = with(density) { LIQUID_GROW_HEIGHT_DP.dp.toPx() }
+    val rimWidthPx = with(density) { LIQUID_RIM_DP.dp.toPx() }
 
     Box(
         modifier =
@@ -154,66 +235,206 @@ internal fun FlowFloatingNavigationBar(
                 .windowInsetsPadding(ShortNavigationBarDefaults.windowInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                 .padding(horizontal = MediaMiniBarDefaults.CompactMargin)
                 .padding(bottom = FloatingToolbarDefaults.ScreenOffset),
-        contentAlignment = Alignment.BottomStart,
+        contentAlignment = Alignment.BottomCenter,
     ) {
-        val standardColors = FloatingToolbarDefaults.standardFloatingToolbarColors()
-        val container = standardColors.toolbarContainerColor
-        HorizontalFloatingToolbar(
-            expanded = true,
-            colors = if (blur == null) standardColors else standardColors.copy(toolbarContainerColor = Color.Transparent),
-            // A shadow under a see-through toolbar shows through it as a dark ring.
-            expandedShadowElevation = if (blur == null) FloatingToolbarDefaults.ContainerExpandedElevation else 0.dp,
-            // Items bring their own height; the toolbar's vertical padding would make the bar taller than 64 dp.
-            contentPadding = PaddingValues(horizontal = geometry.names.edgeGap),
+        Box(
             modifier =
                 Modifier
-                    .layout { measurable, constraints ->
-                        val placeable = measurable.measure(constraints.copy(minWidth = 0))
-                        layout(constraints.maxWidth, placeable.height) {
-                            // Centred while open, sliding to the start edge as it folds to the open tab.
-                            val centred = (constraints.maxWidth - placeable.width) / 2f
-                            placeable.placeRelative((centred * (1f - fold.value)).roundToInt(), 0)
+                    .height(LIQUID_BAR_HEIGHT_DP.dp)
+                    .onSizeChanged { barSize = it }
+                    .pointerInput(slots.size, folded, look.scrub, layoutDirection, barSize.width) {
+                        if (!look.scrub || folded || slots.isEmpty()) return@pointerInput
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            val widthPx = size.width.toFloat()
+                            if (widthPx <= 0f) return@awaitEachGesture
+                            val cellWidth = widthPx / slots.size
+                            val startIndex = open.coerceIn(0, slots.lastIndex)
+                            val logicalX = if (layoutDirection == LayoutDirection.Rtl) widthPx - down.position.x else down.position.x
+                            val downCell = (logicalX / cellWidth).toInt().coerceIn(0, slots.lastIndex)
+                            val heldOnSelected = downCell == startIndex
+                            if (heldOnSelected) {
+                                motion.startDrag()
+                            }
+
+                            var dragging = false
+                            var totalDragX = 0f
+                            var lastTick = startIndex
+                            var cancelled = false
+
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!change.pressed) break
+
+                                val delta = change.positionChange()
+                                val logicalDeltaX = if (layoutDirection == LayoutDirection.Rtl) -delta.x else delta.x
+                                totalDragX += logicalDeltaX
+
+                                if (!dragging && abs(totalDragX) > touchSlop) {
+                                    dragging = true
+                                    if (!heldOnSelected) {
+                                        motion.startDrag()
+                                    }
+                                }
+
+                                if (dragging) {
+                                    change.consume()
+                                    val last = slots.lastIndex
+                                    val resistedOffset =
+                                        if ((totalDragX > 0f && startIndex == last) || (totalDragX < 0f && startIndex == 0)) {
+                                            totalDragX * LIQUID_EDGE_RESISTANCE
+                                        } else {
+                                            totalDragX
+                                        }
+                                    val targetPos = startIndex + resistedOffset / cellWidth
+                                    motion.dragTo(targetPos)
+                                    val near = targetPos.roundToInt().coerceIn(0, last)
+                                    if (near != lastTick) {
+                                        lastTick = near
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    }
+                                }
+                            }
+
+                            if (cancelled || !dragging) {
+                                if (heldOnSelected) {
+                                    motion.release(startIndex)
+                                }
+                            } else {
+                                val ratio = totalDragX / cellWidth
+                                val shift =
+                                    when {
+                                        ratio > LIQUID_SNAP_THRESHOLD -> max(1, ratio.roundToInt())
+                                        ratio < -LIQUID_SNAP_THRESHOLD -> min(-1, ratio.roundToInt())
+                                        else -> 0
+                                    }
+                                val next = (startIndex + shift).coerceIn(0, slots.lastIndex)
+                                motion.release(next)
+                                if (next != startIndex) {
+                                    onSelectSlot(next)
+                                }
+                            }
                         }
-                    }.graphicsLayer {
-                        scaleX = scrubScale
-                        scaleY = scrubScale
-                        transformOrigin = TransformOrigin(0.5f, 1f)
-                    }.then(
-                        if (blur == null) {
-                            Modifier
-                        } else {
-                            Modifier.backdropBlur(
-                                backdrop = blur.backdrop,
-                                tint = bottomBarBlurTint(container),
-                                fallback = container,
-                                shape = FloatingToolbarDefaults.ContainerShape,
-                                blurred = blur.inSight,
+                    }.drawWithContent {
+                        val widthPx = size.width
+                        val heightPx = size.height
+                        val count = slots.size
+                        val pill =
+                            if (open >= 0 && count > 0 && widthPx > 0f && heightPx > 0f) {
+                                computeLiquidPillRect(
+                                    cellWidth = widthPx / count,
+                                    barHeight = heightPx,
+                                    count = count,
+                                    position = motion.position,
+                                    liftX = motion.liftX,
+                                    liftY = motion.liftY,
+                                    deviation = motion.deviation,
+                                    insetX = pillInsetX,
+                                    insetY = pillInsetY,
+                                    growHeight = pillGrowH,
+                                    rtl = layoutDirection == LayoutDirection.Rtl,
+                                )
+                            } else {
+                                null
+                            }
+
+                        // 1) Draw bar surface + content (tab icons/labels)
+                        drawContent()
+
+                        // 2) Draw lifted lens pill OVER the bar (so it can stand 9dp taller than the bar)
+                        if (pill != null && !motion.isFlat) {
+                            val radius = CornerRadius(min(pill.w, pill.h) / 2f)
+                            val presence = motion.glassPresence
+                            val mat = motion.material
+                            val lensFillAlpha = (0.14f + 0.12f * (1f - mat)) * presence.coerceIn(0f, 1f)
+                            val rimAlpha = mat * ((presence - 0.45f) / 0.55f).coerceIn(0f, 1f)
+                            drawRoundRect(
+                                color = flatFillColor.copy(alpha = lensFillAlpha.coerceIn(0f, 0.35f)),
+                                topLeft = Offset(pill.left, pill.top),
+                                size = Size(pill.w, pill.h),
+                                cornerRadius = radius,
                             )
-                        },
-                    ),
+                            if (rimAlpha > 0.01f) {
+                                drawRoundRect(
+                                    color = rimColor.copy(alpha = 0.28f * rimAlpha),
+                                    topLeft = Offset(pill.left, pill.top),
+                                    size = Size(pill.w, pill.h),
+                                    cornerRadius = radius,
+                                    style = Stroke(width = rimWidthPx),
+                                )
+                            }
+                        }
+                    },
+            contentAlignment = Alignment.Center,
         ) {
-            FloatingNavRow(
-                slots = slots,
-                open = open,
-                geometry = geometry,
-                metrics = metrics,
-                scrub = scrub,
-                scrubEnabled = look.scrub && !folded,
-                folded = folded,
-                pop = look.iconPop,
-                bouncy = look.bounce,
-                onSelect = { index ->
-                    val tab = slots.getOrNull(index)?.tab
-                    when {
-                        folded -> onExpand()
-                        tab != null -> onTabSelected(tab)
-                        overflowTabs.isNotEmpty() -> menuOpen = true
+            Surface(
+                shape = CircleShape,
+                color = containerColor,
+                tonalElevation = if (blur == null) FloatingToolbarDefaults.ContainerExpandedElevation else 0.dp,
+                shadowElevation = if (blur == null) FloatingToolbarDefaults.ContainerExpandedElevation else 0.dp,
+                modifier = Modifier.height(LIQUID_BAR_HEIGHT_DP.dp),
+            ) {
+                Row(
+                    modifier =
+                        Modifier
+                            .height(LIQUID_BAR_HEIGHT_DP.dp)
+                            .drawBehind {
+                                // Resting FlatPill: drawn under tabs while settled (LiquidNav.FlatPill).
+                                if (!motion.isFlat || open < 0 || slots.isEmpty()) return@drawBehind
+                                val pill =
+                                    computeLiquidPillRect(
+                                        cellWidth = size.width / slots.size,
+                                        barHeight = size.height,
+                                        count = slots.size,
+                                        position = motion.position,
+                                        liftX = 0f,
+                                        liftY = 0f,
+                                        deviation = 0f,
+                                        insetX = pillInsetX,
+                                        insetY = pillInsetY,
+                                        growHeight = pillGrowH,
+                                        rtl = layoutDirection == LayoutDirection.Rtl,
+                                    )
+                                val radius = CornerRadius(min(pill.w, pill.h) / 2f)
+                                drawRoundRect(
+                                    color = flatFillColor,
+                                    topLeft = Offset(pill.left, pill.top),
+                                    size = Size(pill.w, pill.h),
+                                    cornerRadius = radius,
+                                )
+                            },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    slots.forEachIndexed { index, slot ->
+                        key(slot.tab, slot.name) {
+                            val selected = index == open
+                            val targetWidth = geometry.widths.getOrElse(index) { metrics.iconItem }
+                            val width = animateFloatAsState(targetWidth, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "liquidItemW")
+                            FloatingNavItem(
+                                icon = slot.tab?.icon(selected) ?: Icons.Filled.MoreHoriz,
+                                name = slot.name,
+                                selected = selected,
+                                names = geometry.names,
+                                width = width,
+                                namedWidth = targetWidth,
+                                contentColor =
+                                    when {
+                                        !selected -> colors.unselectedIconColor
+                                        belowNames -> colors.selectedIconColor
+                                        else -> colors.selectedTextColorStartIconPosition
+                                    },
+                                pop = look.iconPop,
+                                hidden = folded && index != open,
+                                onClick = { onSelectSlot(index) },
+                            )
+                        }
                     }
-                },
-            )
+                }
+            }
+
             if (overflowTabs.isNotEmpty()) {
-                // The menu anchors to the end of the bar, where "More" sits.
-                Box {
+                Box(modifier = Modifier.align(Alignment.BottomEnd)) {
                     FlowTabOverflowMenu(
                         expanded = menuOpen,
                         onDismissRequest = { menuOpen = false },
@@ -227,167 +448,368 @@ internal fun FlowFloatingNavigationBar(
     }
 }
 
-@Composable
-private fun FloatingNavRow(
-    slots: List<FloatingNavSlot>,
-    open: Int,
-    geometry: FloatingNavGeometry,
-    metrics: FloatingNavMetrics,
-    scrub: NavScrubState,
-    scrubEnabled: Boolean,
-    folded: Boolean,
-    pop: Boolean,
-    bouncy: Boolean,
-    onSelect: (Int) -> Unit,
-) {
-    val motion = MaterialTheme.motionScheme
-    val colors = ShortNavigationBarItemDefaults.colors()
-    val target = if (scrub.hover >= 0) scrub.hover else open.coerceAtLeast(0)
-    // NEWTUBE(liquid) port: always run the lift & stretch physics in Floating mode when moving/scrubbing.
-    val indicator = rememberTravellingSpan(target.toFloat(), bouncy = bouncy || scrub.scrubbing)
-    val liftSpring =
-        androidx.compose.animation.core.spring<Float>(
-            dampingRatio = LIQUID_LIFT_DAMPING,
-            stiffness = LIQUID_LIFT_STIFFNESS,
-        )
-    val isMoving by remember(indicator, scrub) {
-        androidx.compose.runtime.derivedStateOf {
-            scrub.scrubbing ||
-                kotlin.math.abs(indicator.target - indicator.start) > LIQUID_MOTION_EPSILON ||
-                kotlin.math.abs(indicator.target - indicator.end) > LIQUID_MOTION_EPSILON
+private data class LiquidPillRect(
+    val left: Float,
+    val top: Float,
+    val w: Float,
+    val h: Float,
+)
+
+private fun computeLiquidPillRect(
+    cellWidth: Float,
+    barHeight: Float,
+    count: Int,
+    position: Float,
+    liftX: Float,
+    liftY: Float,
+    deviation: Float,
+    insetX: Float,
+    insetY: Float,
+    growHeight: Float,
+    rtl: Boolean,
+): LiquidPillRect {
+    val restW = (cellWidth - 2f * insetX).coerceAtLeast(1f)
+    val restH = (barHeight - 2f * insetY).coerceAtLeast(1f)
+    val liftH = barHeight + growHeight
+    val liftW = liftH * restW / restH
+    val w = (restW + (liftW - restW) * liftX) * (1f + deviation)
+    val h = (restH + (liftH - restH) * liftY) * (1f - deviation)
+    val logicalCenter =
+        if (count <= 1) {
+            cellWidth / 2f
+        } else {
+            val low = floor(position).toInt().coerceIn(0, count - 2)
+            val a = (low + 0.5f) * cellWidth
+            val b = (low + 1.5f) * cellWidth
+            a + (b - a) * (position - low)
         }
-    }
-    val lift by animateFloatAsState(
-        targetValue = if (isMoving) 1f else 0f,
-        animationSpec = liftSpring,
-        label = "liquidNavLift",
+    val cx = if (rtl) (cellWidth * count) - logicalCenter else logicalCenter
+    val cy = barHeight / 2f
+    return LiquidPillRect(
+        left = cx - w / 2f,
+        top = cy - h / 2f,
+        w = w,
+        h = h,
     )
-    val placed = remember { PlacedNavItems() }
-    val currentSelect by rememberUpdatedState(onSelect)
-    val scrubModifier =
-        rememberNavScrubModifier(
-            state = scrub,
-            enabled = scrubEnabled,
-            itemAt = { x, _ -> geometry.itemAt(x) },
-            onSelect = onSelect,
-        )
-    val indicatorBase = colors.selectedIndicatorColor
-    val rimColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
-    val belowNames = geometry.names == FloatingNavNames.BELOW
-
-    Layout(
-        content = {
-            slots.forEachIndexed { index, slot ->
-                key(slot.tab, slot.name) {
-                    val selected = index == open
-                    val targetWidth = geometry.widths.getOrElse(index) { 0f }
-                    val width = animateFloatAsState(targetWidth, motion.defaultSpatialSpec(), label = "navItemWidth")
-                    FloatingNavItem(
-                        icon = slot.tab?.icon(selected) ?: Icons.Filled.MoreHoriz,
-                        name = slot.name,
-                        selected = selected,
-                        names = geometry.names,
-                        width = width,
-                        namedWidth = targetWidth,
-                        contentColor =
-                            when {
-                                !selected -> colors.unselectedIconColor
-                                belowNames -> colors.selectedIconColor
-                                else -> colors.selectedTextColorStartIconPosition
-                            },
-                        pop = pop,
-                        hidden = folded && index != open,
-                        onClick = { currentSelect(index) },
-                    )
-                }
-            }
-        },
-        modifier =
-            Modifier
-                .drawBehind {
-                    val placement = placed.current
-                    if (open < 0 || placement.starts.isEmpty()) return@drawBehind
-                    val liftProgress = lift.coerceIn(0f, 1.35f)
-                    val growPx = LIQUID_GROW_HEIGHT_DP.dp.toPx() * liftProgress
-                    val baseHeight = (size.height - LIQUID_INSET_Y_DP.dp.toPx() * 2f).coerceAtLeast(24f)
-                    val height = (baseHeight + growPx) * indicator.heightScale
-                    val insetX = LIQUID_INSET_X_DP.dp.toPx() * (1f - liftProgress.coerceAtMost(1f) * 0.5f)
-                    val stretched =
-                        stretchSpan(
-                            start = indicatorEdge(indicator.start, placement.starts, placement.widths, end = false) + insetX,
-                            end = indicatorEdge(indicator.end, placement.starts, placement.widths, end = true) - insetX,
-                            scale = indicator.widthScale,
-                        )
-                    val span = fitIndicator(unpackFloat1(stretched), unpackFloat2(stretched), placement.total, minWidth = height)
-                    var start = unpackFloat1(span)
-                    var end = unpackFloat2(span)
-                    if (layoutDirection == LayoutDirection.Rtl) {
-                        val mirroredStart = size.width - end
-                        end = size.width - start
-                        start = mirroredStart
-                    }
-                    val top = (size.height - height) / 2f
-                    val radius = CornerRadius(height / 2f)
-                    val pillAlpha = (0.85f + 0.15f * liftProgress.coerceIn(0f, 1f)).coerceAtMost(1f)
-                    drawRoundRect(
-                        color = indicatorBase.copy(alpha = indicatorBase.alpha * pillAlpha),
-                        topLeft = Offset(start, top),
-                        size = Size(end - start, height),
-                        cornerRadius = radius,
-                    )
-                    if (liftProgress > 0.04f) {
-                        drawRoundRect(
-                            color = rimColor.copy(alpha = rimColor.alpha * liftProgress.coerceIn(0f, 1f)),
-                            topLeft = Offset(start, top),
-                            size = Size(end - start, height),
-                            cornerRadius = radius,
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
-                        )
-                    }
-                }.then(scrubModifier),
-    ) { measurables, constraints ->
-        val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity)) }
-        val starts = IntArray(placeables.size)
-        var x = 0f
-        placeables.forEachIndexed { index, placeable ->
-            starts[index] = x.roundToInt()
-            x += placeable.width
-            val next = placeables.getOrNull(index + 1)
-            if (next != null) x += metrics.gap * minOf(1f, placeable.width / metrics.iconItem, next.width / metrics.iconItem)
-        }
-        val height = placeables.maxOfOrNull { it.height } ?: 0
-        placed.update(
-            NavItemPlacement(
-                starts = FloatArray(starts.size) { starts[it].toFloat() },
-                widths = FloatArray(placeables.size) { placeables[it].width.toFloat() },
-                total = x.roundToInt().toFloat(),
-            ),
-        )
-        layout(x.roundToInt(), height) {
-            placeables.forEachIndexed { index, placeable -> placeable.placeRelative(starts[index], (height - placeable.height) / 2) }
-        }
-    }
-}
-
-/** Where the row placed its items, in px. */
-private class NavItemPlacement(
-    val starts: FloatArray,
-    val widths: FloatArray,
-    val total: Float,
-) {
-    fun sameAs(other: NavItemPlacement): Boolean =
-        total == other.total && starts.contentEquals(other.starts) && widths.contentEquals(other.widths)
 }
 
 /**
- * The row's last placement, for the indicator to follow its items as they resize. Written in layout and read in
- * draw; as state, so the indicator is drawn again when the items move after its own animation has stopped.
+ * Exact frame-by-frame physics engine ported from `shteeeb/NewTube_Plus`'s `LiquidNav.Motion`.
  */
-private class PlacedNavItems {
-    var current by mutableStateOf(NavItemPlacement(FloatArray(0), FloatArray(0), 0f))
+@Stable
+private class LiquidNavMotion(
+    initialIndex: Int,
+) {
+    var position by mutableFloatStateOf(initialIndex.toFloat())
         private set
+    var liftX by mutableFloatStateOf(0f)
+        private set
+    var liftY by mutableFloatStateOf(0f)
+        private set
+    var material by mutableFloatStateOf(0f)
+        private set
+    var deviation by mutableFloatStateOf(0f)
+        private set
+    var glassPresence by mutableFloatStateOf(0f)
+        private set
+    var isFlat by mutableStateOf(true)
+        private set
+    var running by mutableStateOf(false)
+        private set
+    var runToken by mutableIntStateOf(0)
+        private set
+    var placed: Boolean = false
+        private set
+    var index: Int = initialIndex
+        private set
+    val isDragging: Boolean get() = dragging
 
-    fun update(placement: NavItemPlacement) {
-        if (!placement.sameAs(current)) current = placement
+    private var travelPos = initialIndex.toDouble()
+    private var travelVel = 0.0
+    private var travelTarget = initialIndex.toDouble()
+    private var travelFrom = initialIndex.toDouble()
+    private var travelActive = false
+    private var lifted = false
+    private var liftXPos = 0.0
+    private var liftXVel = 0.0
+    private var liftYPos = 0.0
+    private var liftYVel = 0.0
+    private var liftPos = 0.0
+    private var liftVel = 0.0
+    private var dragging = false
+    private var dragTarget = initialIndex.toDouble()
+    private var dragFollow = initialIndex.toDouble()
+    private var travelSign = 0.0
+    private var travelSignEased = 0.0
+    private var handover = 1.0
+    private var squash = 0.0
+    private val squashModel = SquashModel()
+
+    fun snapTo(target: Int) {
+        placed = true
+        index = target
+        travelPos = target.toDouble()
+        travelTarget = target.toDouble()
+        travelFrom = target.toDouble()
+        travelVel = 0.0
+        travelActive = false
+        dragging = false
+        lifted = false
+        liftXPos = 0.0
+        liftXVel = 0.0
+        liftYPos = 0.0
+        liftYVel = 0.0
+        liftPos = 0.0
+        liftVel = 0.0
+        handover = 1.0
+        squash = 0.0
+        squashModel.stop()
+        travelSign = 0.0
+        travelSignEased = 0.0
+        publish()
+        isFlat = true
+        running = false
+    }
+
+    fun animateTo(next: Int) {
+        placed = true
+        if (next == index) return
+        index = next
+        travelActive = true
+        lifted = true
+        travelFrom = travelPos
+        travelTarget = next.toDouble()
+        travelSign = signOfTravel(travelTarget - travelFrom)
+        isFlat = false
+        ensureRunning()
+    }
+
+    fun startDrag() {
+        dragging = true
+        travelActive = false
+        lifted = true
+        travelSign = 0.0
+        dragFollow = travelPos
+        dragTarget = travelPos
+        travelVel = 0.0
+        isFlat = false
+        ensureRunning()
+    }
+
+    fun dragTo(target: Float) {
+        if (dragging) {
+            dragTarget = target.toDouble()
+        }
+    }
+
+    fun release(next: Int) {
+        if (!dragging) return
+        val from = dragFollow
+        dragging = false
+        index = next
+        travelActive = true
+        travelPos = from
+        travelVel = 0.0
+        travelFrom = from
+        travelTarget = next.toDouble()
+        travelSign = signOfTravel(travelTarget - travelFrom)
+        ensureRunning()
+    }
+
+    private fun ensureRunning() {
+        if (!running) {
+            running = true
+            runToken++
+        }
+    }
+
+    fun tick(
+        dt: Double,
+        now: Double,
+        stepDp: Double,
+    ) {
+        // 1) Travel spring.
+        var travelSettled = true
+        if (travelActive) {
+            val (nextPos, nextVel) = springStep(travelPos, travelVel, travelTarget, dt, TRAVEL_STIFFNESS, TRAVEL_DAMPING)
+            travelPos = nextPos
+            travelVel = nextVel
+            travelSettled = abs(travelPos - travelTarget) < 0.003 && abs(travelVel) < 0.05
+            if (travelSettled) {
+                travelPos = travelTarget
+                travelVel = 0.0
+            }
+        }
+        // 2) Smooth finger chase while dragging.
+        if (dragging) {
+            dragFollow += (dragTarget - dragFollow) * (1.0 - exp(-dt / FOLLOW_TAU))
+        }
+        // 3) Lift springs: held for the journey, released on landing.
+        if (!dragging && (travelSettled || travelProgress() >= HANDOVER_START)) {
+            lifted = false
+        }
+        val liftTarget = if (lifted) 1.0 else 0.0
+        val (nx, nvx) = stepLift(liftXPos, liftXVel, liftTarget, dt, LIFT_STIFFNESS, LIFT_DAMPING_X)
+        liftXPos = nx
+        liftXVel = nvx
+        val (ny, nvy) = stepLift(liftYPos, liftYVel, liftTarget, dt, LIFT_STIFFNESS, LIFT_DAMPING_Y)
+        liftYPos = ny
+        liftYVel = nvy
+        val (nm, nvm) = stepLift(liftPos, liftVel, liftTarget, dt, MATERIAL_STIFFNESS, MATERIAL_DAMPING)
+        liftPos = nm
+        liftVel = nvm
+        val liftSettled = !lifted && liftXPos == 0.0 && liftYPos == 0.0 && liftPos == 0.0
+
+        // 4) Deflation outlives travel spring.
+        if (travelActive && travelSettled && liftSettled && !dragging) {
+            travelActive = false
+        }
+        // 5) Squash/stretch from acceleration.
+        val frac = if (dragging) dragFollow else travelPos
+        if (stepDp > 0.0) {
+            if (!squashModel.tracking) squashModel.start()
+            squash = squashModel.track(frac * stepDp, now, dt)
+            if (travelSignEased == 0.0) {
+                travelSignEased = travelSign
+            } else if (travelSignEased != travelSign) {
+                travelSignEased += (travelSign - travelSignEased) * (1.0 - exp(-dt / SIGN_TAU))
+                if (abs(travelSign - travelSignEased) < 0.01) {
+                    travelSignEased = travelSign
+                }
+            }
+            val key = travelSignEased
+            if (key != 0.0) {
+                squash = squash * (1.0 - abs(key)) - key * abs(squash)
+            }
+        }
+        // 6) Hand-off rides the landing with the deflation.
+        val handoverTarget = if (lifted) 0.0 else 1.0
+        val tau = if (handoverTarget > handover) HANDOVER_TAU else GLASS_RETURN_TAU
+        handover += (handoverTarget - handover) * (1.0 - exp(-dt / tau))
+        if (abs(handoverTarget - handover) < 0.002) {
+            handover = handoverTarget
+        }
+
+        val settled = !travelActive && !dragging && liftSettled && abs(squash) < 0.0005 && handover >= 1.0
+        if (settled) {
+            squashModel.stop()
+            squash = 0.0
+            travelSign = 0.0
+            travelSignEased = 0.0
+        }
+        publish()
+        isFlat = settled
+        if (settled) {
+            running = false
+        }
+    }
+
+    private fun publish() {
+        position = (if (dragging) dragFollow else travelPos).toFloat()
+        liftX = liftXPos.toFloat()
+        liftY = liftYPos.toFloat()
+        material = liftPos.coerceIn(0.0, 1.0).toFloat()
+        deviation = squash.toFloat()
+        glassPresence = (1.0 - handover).coerceIn(0.0, 1.0).toFloat()
+    }
+
+    private fun travelProgress(): Double {
+        val span = abs(travelTarget - travelFrom)
+        if (span < 1e-6) return 1.0
+        return (1.0 - abs(travelTarget - travelPos) / span).coerceIn(0.0, 1.0)
+    }
+
+    private fun signOfTravel(span: Double): Double = if (abs(span) < 1e-6) 0.0 else sign(span)
+
+    private fun springStep(
+        x: Double,
+        vel: Double,
+        target: Double,
+        dt: Double,
+        stiffness: Double,
+        damping: Double,
+    ): Pair<Double, Double> {
+        var t = dt
+        var px = x
+        var pv = vel
+        while (t > 0.0) {
+            val step = if (t > SUBSTEP_DT) SUBSTEP_DT else t
+            val accel = -stiffness * (px - target) - damping * pv
+            pv += accel * step
+            px += pv * step
+            t -= step
+        }
+        return px to pv
+    }
+
+    private fun stepLift(
+        x: Double,
+        vel: Double,
+        target: Double,
+        dt: Double,
+        stiffness: Double,
+        damping: Double,
+    ): Pair<Double, Double> {
+        val (nx, nv) = springStep(x, vel, target, dt, stiffness, damping)
+        return if (abs(nx - target) < 0.0008 && abs(nv) < 0.01) target to 0.0 else nx to nv
+    }
+
+    private class SquashModel {
+        private val history = ArrayList<Pair<Double, Double>>()
+        var tracking = false
+            private set
+        private var value = 0.0
+
+        fun start() {
+            history.clear()
+            value = 0.0
+            tracking = true
+        }
+
+        fun stop() {
+            tracking = false
+            history.clear()
+            value = 0.0
+        }
+
+        fun track(
+            x: Double,
+            now: Double,
+            dt: Double,
+        ): Double {
+            if (!tracking) return value
+            history.add(x to now)
+            val cutoff = now - SQUASH_SAMPLE_WINDOW
+            while (history.isNotEmpty() && history.first().second < cutoff) {
+                history.removeAt(0)
+            }
+            val raw = (averageAcceleration() * SQUASH_SENSITIVITY).coerceIn(-SQUASH_MAX_DEFORMATION, SQUASH_MAX_DEFORMATION)
+            val ease = (dt / SQUASH_RESPONSE_TIME).coerceIn(0.0, 1.0)
+            value += (raw - value) * ease
+            return value
+        }
+
+        private fun averageAcceleration(): Double {
+            if (history.size < 3) return 0.0
+            val velocities = ArrayList<Pair<Double, Double>>(history.size)
+            for (i in 1 until history.size) {
+                val dt = history[i].second - history[i - 1].second
+                if (dt <= 0.0) continue
+                velocities.add(
+                    ((history[i].first - history[i - 1].first) / dt) to
+                        ((history[i].second + history[i - 1].second) / 2.0),
+                )
+            }
+            if (velocities.size < 2) return 0.0
+            var total = 0.0
+            var count = 0
+            for (i in 1 until velocities.size) {
+                val dt = velocities[i].second - velocities[i - 1].second
+                if (dt <= 0.0) continue
+                total += (velocities[i].first - velocities[i - 1].first) / dt
+                count++
+            }
+            return if (count == 0) 0.0 else total / count
+        }
     }
 }

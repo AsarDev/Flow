@@ -59,7 +59,7 @@ android {
         applicationId = "com.fusion.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 28
+        versionCode = 29
         versionName = "3.1.0"
 
         buildConfigField("int", "NIGHTLY_RUN", "0")
@@ -198,6 +198,9 @@ android {
 
     sourceSets {
         getByName("androidTest").assets.directories.add("$projectDir/schemas")
+        getByName("github") {
+            kotlin.directories.add("$projectDir/src/auth/java")
+        }
     }
 
     compileOptions {
@@ -322,6 +325,7 @@ composeCompiler {
 dependencies {
     // --- Core Android ---
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.browser)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigationevent)
@@ -357,7 +361,7 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation("androidx.palette:palette-ktx:1.0.0")
 
-    // --- Core dependencies ---
+    "githubImplementation"(project(":auth:android"))
 
     // --- Dependency Injection ---
     implementation(libs.hilt.android)
