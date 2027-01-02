@@ -673,7 +673,6 @@
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.animatedArtwork",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.animatedArtworkWifiOnly",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.appLanguage",
-    "Lio/github/aedev/flow/data/local/PlayerPreferences;.appLockSettings",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.artworkCacheSizeMb",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.autoBackupFolderUri",
     "Lio/github/aedev/flow/data/local/PlayerPreferences;.autoBackupFrequency",
