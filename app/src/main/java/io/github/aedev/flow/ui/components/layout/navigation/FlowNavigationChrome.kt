@@ -224,37 +224,20 @@ private fun BoxScope.NavigationBarSlot(
                 .graphicsLayer { translationY = coveredFraction().coerceIn(0f, 1f) * travelToBottom.floatValue }
                 .then(if (covered) Modifier.clearAndSetSemantics { } else Modifier)
         val scheme = songCover?.let { rememberMusicNavigationBarScheme(it, inSight = !covered) } ?: MaterialTheme.colorScheme
-        if (songCover != null && look.style == NavBarStyle.STANDARD && visible && !covered && scrollState?.isBarVisible != false) {
+        if (songCover != null && visible && !covered && scrollState?.isBarVisible != false) {
             SystemButtonsOver(scheme.surface)
         }
         MaterialTheme(colorScheme = scheme) {
-            when (look.style) {
-                NavBarStyle.STANDARD -> {
-                    FlowNavigationBar(
-                        tabs = tabs,
-                        selectedTab = selectedTab,
-                        onTabSelected = onTabSelected,
-                        labels = look.labels,
-                        scrub = look.scrub,
-                        bouncy = look.bounce,
-                        blur = blur,
-                        modifier = barModifier,
-                    )
-                }
-
-                NavBarStyle.FLOATING -> {
-                    FlowFloatingNavigationBar(
-                        tabs = tabs,
-                        selectedTab = selectedTab,
-                        onTabSelected = onTabSelected,
-                        look = look,
-                        collapsed = scrollState?.isCollapsed == true,
-                        onExpand = { scrollState?.expand() },
-                        blur = blur,
-                        modifier = barModifier,
-                    )
-                }
-            }
+            FlowNavigationBar(
+                tabs = tabs,
+                selectedTab = selectedTab,
+                onTabSelected = onTabSelected,
+                labels = look.labels,
+                scrub = look.scrub,
+                bouncy = look.bounce,
+                blur = blur,
+                modifier = barModifier,
+            )
         }
     }
 }

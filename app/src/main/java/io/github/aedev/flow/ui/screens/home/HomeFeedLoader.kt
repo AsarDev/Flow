@@ -352,7 +352,23 @@ internal class HomeFeedLoader(
                             totalInteractions = brain.totalInteractions,
                             laneMix = laneMix,
                         )
-                    val finalMix = mix.videos
+                    val finalMix =
+                        if (mix.videos.isNotEmpty()) {
+                            mix.videos
+                        } else {
+                            Log.w(HOME_LOG_TAG, "Primary Home mix empty; trying fallback popular search")
+                            runCatching {
+                                withTimeoutOrNull(HOME_SEARCH_TIMEOUT_MS) {
+                                    session.searchPages.firstPage("popular videos")
+                                }
+                            }.getOrNull().orEmpty().ifEmpty {
+                                runCatching {
+                                    withTimeoutOrNull(HOME_SEARCH_TIMEOUT_MS) {
+                                        session.searchPages.firstPage("music")
+                                    }
+                                }.getOrNull().orEmpty()
+                            }
+                        }
                     session.subsBacklog = mix.subsBacklog
                     session.channelMemoryQuota = mix.quotas[FeedSource.CHANNEL_MEMORY] ?: 0
                     session.relatedPickIds.clear()

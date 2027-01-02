@@ -159,7 +159,21 @@ fun SettingsHost(
                 }
             },
             detailPane = {
+                val enterEase = remember { androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f) }
+                val exitEase = remember { androidx.compose.animation.core.CubicBezierEasing(0.4f, 0f, 0.2f, 1f) }
                 AnimatedPane(
+                    enterTransition =
+                        androidx.compose.animation.scaleIn(
+                            initialScale = 0.08f,
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.35f),
+                            animationSpec = androidx.compose.animation.core.tween(560, easing = enterEase),
+                        ) + fadeIn(androidx.compose.animation.core.tween(260, easing = enterEase)),
+                    exitTransition =
+                        androidx.compose.animation.scaleOut(
+                            targetScale = 0.08f,
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.35f),
+                            animationSpec = androidx.compose.animation.core.tween(500, easing = exitEase),
+                        ) + fadeOut(androidx.compose.animation.core.tween(180, delayMillis = 280, easing = exitEase)),
                     modifier =
                         if (dpad) {
                             Modifier
@@ -172,20 +186,19 @@ fun SettingsHost(
                 ) {
                     // Registered after the scaffold's own Back, which would show the list, and before the pages' own.
                     BackHandler(enabled = returnsToCaller && stack.size <= 1, onBack = onExit)
-                    val enterEase = remember { androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f) }
-                    val exitEase = remember { androidx.compose.animation.core.CubicBezierEasing(0.4f, 0f, 0.2f, 1f) }
                     AnimatedContent(
                         targetState = current,
                         transitionSpec = {
                             (
                                 androidx.compose.animation.scaleIn(
-                                    initialScale = 0.90f,
-                                    animationSpec = androidx.compose.animation.core.tween(380, easing = enterEase),
+                                    initialScale = 0.08f,
+                                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.35f),
+                                    animationSpec = androidx.compose.animation.core.tween(560, easing = enterEase),
                                 ) + fadeIn(androidx.compose.animation.core.tween(260, easing = enterEase))
                             ) togetherWith (
                                 androidx.compose.animation.scaleOut(
-                                    targetScale = 0.94f,
-                                    animationSpec = androidx.compose.animation.core.tween(240, easing = exitEase),
+                                    targetScale = 0.92f,
+                                    animationSpec = androidx.compose.animation.core.tween(220, easing = exitEase),
                                 ) + fadeOut(androidx.compose.animation.core.tween(180, easing = exitEase))
                             )
                         },

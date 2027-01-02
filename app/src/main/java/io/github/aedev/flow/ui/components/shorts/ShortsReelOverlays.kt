@@ -92,8 +92,8 @@ internal fun ShortsReelPoster(
 ) {
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
-        exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
+        enter = fadeIn(androidx.compose.animation.core.tween(80)),
+        exit = fadeOut(androidx.compose.animation.core.tween(120)),
         modifier = modifier,
     ) {
         // The player owns this frame: with thumbnails off it still loads the smallest portrait tier.

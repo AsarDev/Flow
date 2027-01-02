@@ -42,7 +42,7 @@ class YouTubeAccountActivity : ComponentActivity() {
                         tvToken = tvToken,
                         onBack = ::finish,
                         onSignInAgain = {
-                            startActivity(Intent(this, TvOAuthLoginActivity::class.java))
+                            startActivity(Intent(this, io.github.aedev.flow.auth.login.GoogleLoginActivity::class.java))
                             finish()
                         },
                     )

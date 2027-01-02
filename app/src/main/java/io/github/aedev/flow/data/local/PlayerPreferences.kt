@@ -2069,11 +2069,8 @@ class PlayerPreferences(
 
     val bottomNavStyle: Flow<NavBarStyle> =
         context.playerPreferencesDataStore.data
-            .map { preferences ->
-                preferences[Keys.BOTTOM_NAV_STYLE]
-                    ?.let { stored -> runCatching { NavBarStyle.valueOf(stored) }.getOrNull() }
-                    ?: NavBarStyle.FLOATING
-            }.distinctUntilChanged()
+            .map { NavBarStyle.STANDARD }
+            .distinctUntilChanged()
 
     suspend fun setBottomNavStyle(style: NavBarStyle) {
         context.playerPreferencesDataStore.edit { preferences ->

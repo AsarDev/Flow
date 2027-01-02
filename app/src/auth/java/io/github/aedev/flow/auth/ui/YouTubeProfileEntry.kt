@@ -97,7 +97,7 @@ class YouTubeProfileEntry
                     closeSheet()
                     val target =
                         if (state == SessionState.SignedOut && tvToken == null) {
-                            TvOAuthLoginActivity::class.java
+                            io.github.aedev.flow.auth.login.GoogleLoginActivity::class.java
                         } else {
                             YouTubeAccountActivity::class.java
                         }

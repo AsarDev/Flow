@@ -72,7 +72,6 @@ internal fun NavigationBarScreen(
     val styleOptions =
         listOf(
             FlowToggleOption(NavBarStyle.STANDARD, stringResource(R.string.settings_nav_style_standard)),
-            FlowToggleOption(NavBarStyle.FLOATING, stringResource(R.string.settings_nav_style_floating)),
         )
     val labelOptions =
         listOf(
@@ -85,11 +84,6 @@ internal fun NavigationBarScreen(
             FlowToggleOption(NavBarColours.ACTIVE_THEME, stringResource(R.string.settings_nav_colours_theme)),
             FlowToggleOption(NavBarColours.MUSIC_PLAYER, stringResource(R.string.settings_nav_colours_music)),
         )
-    val scrollOptions =
-        listOf(
-            FlowToggleOption(NavBarScroll.HIDE, stringResource(R.string.settings_nav_scroll_hide)),
-            FlowToggleOption(NavBarScroll.SHRINK, stringResource(R.string.settings_nav_scroll_shrink)),
-        )
 
     SettingsPage(
         title = stringResource(R.string.settings_navigation_bar_title),
@@ -97,30 +91,11 @@ internal fun NavigationBarScreen(
         highlight = highlight,
     ) {
         group(key = "navigation_bar.style", header = R.string.settings_section_style) {
-            toggleGroup(NavigationBarIndex.style, styleOptions, style, viewModel::setNavStyle)
+            toggleGroup(NavigationBarIndex.style, styleOptions, NavBarStyle.STANDARD, viewModel::setNavStyle)
             toggleGroup(NavigationBarIndex.colours, colourOptions, colours, viewModel::setNavColours)
             toggleGroup(NavigationBarIndex.labels, labelOptions, labels, viewModel::setNavLabels)
             switch(NavigationBarIndex.scrub, scrub, viewModel::setNavScrub, icon = Icons.Outlined.Swipe)
             switch(NavigationBarIndex.bouncyPill, bouncyPill, viewModel::setNavBouncyPill, icon = Icons.Outlined.SportsBasketball)
-            if (style == NavBarStyle.FLOATING) {
-                toggleGroup(
-                    NavigationBarIndex.scroll,
-                    scrollOptions,
-                    scroll,
-                    viewModel::setNavScroll,
-                    enabled = hideOnScroll,
-                )
-                if (scroll == NavBarScroll.SHRINK) {
-                    switch(
-                        NavigationBarIndex.miniBeside,
-                        miniBeside,
-                        viewModel::setNavMiniBeside,
-                        enabled = hideOnScroll,
-                        icon = Icons.Outlined.PictureInPictureAlt,
-                    )
-                }
-                switch(NavigationBarIndex.iconPop, iconPop, viewModel::setNavIconPop, icon = Icons.Outlined.Animation)
-            }
         }
         group(key = "navigation_bar.tabs", header = R.string.settings_section_tabs) {
             switch(NavigationBarIndex.home, visibility.home, viewModel::setHomeTab, icon = Icons.Outlined.Home)

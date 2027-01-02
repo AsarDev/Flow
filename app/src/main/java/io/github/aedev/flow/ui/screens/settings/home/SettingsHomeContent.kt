@@ -51,7 +51,7 @@ internal fun SettingsListScope.homeContent(
     actions: SettingsHomeActions,
 ) {
     state.profileEntry?.let { entry ->
-        group(key = "home.account") {
+        group(key = "home.account", header = R.string.profiles_title) {
             row("home.youtube_account") { shape ->
                 entry.Row(shape = shape, closeSheet = {})
             }
