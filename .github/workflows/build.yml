@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 env:
-  EXPECTED_SIGNER_SHA256: 85ae7d5766df57df698e3d6626e65b3c98d993c5116e6554e11bdafcd7b36d06
+  EXPECTED_SIGNER_SHA256: 91dfe0c7a0df5d485e2d4f1bf008e8a516f58e6dba27399fcb7e9dd42c6528fd
   EXPECTED_PACKAGE_NAME: com.fusion.app
   EXPECTED_ABI: arm64-v8a
 
